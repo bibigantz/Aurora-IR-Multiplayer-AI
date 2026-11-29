@@ -1,0 +1,62 @@
+/* Aurora IR — Visualization Styling (vis.js Timeline & Lateral Graph in Apple HIG) */
+
+#graph {
+    width: 100%;
+    height: 100%;
+    min-height: 520px;
+    border: none;
+    background: #FFFFFF;
+}
+
+.vis-timeline {
+    border: none !important;
+    font-family: var(--font-sans) !important;
+    font-size: 12px !important;
+    background: #FFFFFF;
+}
+
+.vis-item {
+    border-radius: 8px !important;
+    border-width: 1px !important;
+    border-color: rgba(0, 0, 0, 0.12) !important;
+    background-color: #F2F2F7;
+    font-size: 12px !important;
+    color: #1D1D1F;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    padding: 2px 6px;
+}
+
+.vis-item.log { background-color: #E8F8EE; border-color: #9EE2B5 !important; color: #147A38; }
+.vis-item.file { background-color: #FFF4E5; border-color: #FFD18B !important; color: #A85900; }
+.vis-item.human { background-color: #FFEAF1; border-color: #F9B4CC !important; color: #AD184B; }
+.vis-item.engagement { background-color: #E8F2FF; border-color: #A9CFFF !important; color: #0051B3; }
+.vis-item.lateral { background-color: #E5FAF9; border-color: #8FE6E1 !important; color: #006E69; }
+.vis-item.exfil { background-color: #F5EAFC; border-color: #D8B0F4 !important; color: #73239E; }
+.vis-item.tanium { background-color: #EEEEFF; border-color: #B6B5F5 !important; color: #3634A3; }
+.vis-item.malware { background-color: #FFEBEA; border-color: #FFA8A3 !important; color: #C41E14; }
+.vis-item.email { background-color: #E8F2FF; border-color: #9EC5FF !important; color: #0051B3; }
+.vis-item.misc { background-color: #F2F2F7; border-color: #D1D1D6 !important; color: #3A3A3C; }
+.vis-item.c2 { background-color: #F5EAFC; border-color: #CE9DF2 !important; color: #6B21A8; }
+
+.vis-item.vis-selected {
+    border-color: #007AFF !important;
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.22) !important;
+}
+
+.vis-time-axis .vis-text {
+    color: #86868B !important;
+    font-family: var(--font-mono) !important;
+    font-size: 11px !important;
+    padding-top: 8px;
+    padding-left: 8px;
+}
+
+.vis-time-axis .vis-grid.vis-minor {
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.04);
+}
+
+.vis-time-axis .vis-grid.vis-major {
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.09);
+}

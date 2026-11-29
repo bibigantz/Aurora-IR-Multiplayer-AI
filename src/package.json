@@ -1,0 +1,16 @@
+{
+  "name": "aurora-incident-response",
+  "productName": "Aurora Incident Response",
+  "version": "2.0.0",
+  "description": "Conflict-free multi-analyst DFIR case management, local LLM artifact extraction, and Apple HIG desktop interface.",
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-packager . Aurora --asar --prune --platform=win32 --electron-version=4.0.6 --arch=x64 --icon=icon/aurora.ico --out=release-builds"
+  },
+  "dependencies": {
+    "electron": "^4.0.6",
+    "electron-packager": "^13.1.0"
+  }
+}

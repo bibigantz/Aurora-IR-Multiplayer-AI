@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Aurora Incident Response</title>
+
+    <!-- Local Offline Libraries (Zero External CDN Dependencies) -->
+    <script>if (typeof module === 'object') { window.module = module; module = undefined; }</script>
+    <script src="js/vis.js"></script>
+    <script src="js/jquery.min.js"></script>
+    <script src="js/w2ui-1.5.rc1.min.js"></script>
+    <script src="js/chart.js"></script>
+
+    <link rel="stylesheet" href="css/all.min.css">
+    <link rel="stylesheet" href="css/vis.css">
+    <link rel="stylesheet" href="css/w2ui-1.5.rc1.min.css">
+    <link rel="stylesheet" href="css/aurora.css">
+    <link rel="stylesheet" href="css/apple_hig.css">
+
+    <script>if (window.module) module = window.module;</script>
+
+    <!-- Aurora Application Modules -->
+    <script src="data_template.js"></script>
+    <script src="misp.js"></script>
+    <script src="js/webdav_lib.js"></script>
+    <script src="virustotal.js"></script>
+    <script src="gui_definitions.js"></script>
+    <script src="data.js"></script>
+    <script src="gui_functions.js"></script>
+    <script src="controller.js"></script>
+    <script src="settings.js"></script>
+    <script src="import.js"></script>
+    <script src="export.js"></script>
+    <script src="helper_functions.js"></script>
+    <script src="js/multiplayer_ui.js"></script>
+    <script src="js/ai_extractor_ui.js"></script>
+    <script src="js/tooltips.js"></script>
+    <script src="js/help_guide.js"></script>
+</head>
+<body>
+
+<div id="aurora-app">
+
+    <!-- Row 1: Sticky Translucent macOS Window Toolbar -->
+    <header id="aurora-topbar">
+        <div class="topbar-group">
+            <button id="btn-toggle-sidebar" class="hig-btn hig-btn-icon" data-tooltip-key="btn_toggle_sidebar" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                <i class="fa fa-bars"></i>
+            </button>
+            <div class="topbar-brand">
+                <span class="topbar-brand-mark">A</span>
+                <span>Aurora IR</span>
+            </div>
+            <button id="btn-file-menu" class="hig-btn" data-tooltip-key="btn_file_menu" onclick="document.getElementById('aurora-file-menu').classList.toggle('open')">
+                <span>File</span>
+                <i class="fa fa-chevron-down" style="font-size:10px;color:var(--text-tertiary);"></i>
+            </button>
+            <div id="aurora-case-pill" class="case-wal-pill" data-tooltip-key="wal_sync_pill" onclick="handleGlobalShortcutCommand('wal_sync')">
+                <span class="status-dot"></span>
+                <span id="case-pill-label" class="mono-cell" style="font-size:11.5px;">INC-2026-001 • Unsaved Buffer • WAL Non-Locking</span>
+            </div>
+        </div>
+
+        <div class="topbar-group">
+            <div id="aurora-view-segments" class="hig-segmented">
+                <button class="hig-seg-btn active" data-seg="grid" onclick="selectModule(active_module_id === 'vis_timeline' || active_module_id === 'lateral' || active_module_id === 'activity' || active_module_id === 'help_guide' ? 'timeline' : active_module_id)">Tables</button>
+                <button class="hig-seg-btn" data-seg="vis_timeline" onclick="selectModule('vis_timeline')">Visual Timeline</button>
+                <button class="hig-seg-btn" data-seg="lateral" onclick="selectModule('lateral')">Lateral Graph</button>
+                <button class="hig-seg-btn" data-seg="activity" onclick="selectModule('activity')">Activity Plot</button>
+                <button class="hig-seg-btn" data-seg="help_guide" onclick="selectModule('help_guide')">Help</button>
+            </div>
+
+            <div class="topbar-search-wrap" data-tooltip-key="global_search">
+                <i class="fa fa-search topbar-search-icon"></i>
+                <input id="global-search-input" class="topbar-search-input" type="text" placeholder="Search case IOCs, hosts…" oninput="runGlobalSpotlightSearch(this.value)" onfocus="if(this.value) runGlobalSpotlightSearch(this.value)">
+                <span class="hig-kbd topbar-search-shortcut">⌘K</span>
+            </div>
+        </div>
+
+        <div class="topbar-group">
+            <button id="btn-paste-payload" class="hig-btn hig-btn-tinted" data-tooltip-key="btn_paste_payload" onclick="openPastePayloadModal()">
+                <i class="fa fa-bolt"></i>
+                <span>Paste Payload (AI Extract)</span>
+            </button>
+            <button id="btn-merge-work" class="hig-btn hig-btn-primary" data-tooltip-key="btn_merge_work" onclick="openMergeReviewModal()">
+                <i class="fa fa-code-branch"></i>
+                <span>Merge to Master</span>
+                <span id="merge-count-badge" class="hig-badge-counter">0</span>
+            </button>
+            <button id="btn-ai-settings" class="hig-btn" data-tooltip-key="btn_ai_settings" onclick="openAISettingsModal()">
+                <span id="ai-status-dot" class="status-dot"></span>
+                <span>AI Settings</span>
+            </button>
+            <button id="btn-hints-toggle" class="hig-btn" data-tooltip-key="btn_hints_toggle" onclick="toggleHintsEnabled()">
+                <span>Hints: On</span>
+            </button>
+            <button id="btn-help-top" class="hig-btn" data-tooltip-key="btn_help_top" onclick="selectModule('help_guide')">
+                <i class="fa fa-question-circle" style="color:var(--accent-blue);"></i>
+                <span>עזרה / Help</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating File Dropdown Menu -->
+    <div id="aurora-file-menu" class="hig-dropdown-menu">
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); newSOD();">
+            <span>New Case Engagement</span><span class="hig-kbd">⌘N</span>
+        </button>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); openSOD();">
+            <span>Open Case (.fox / .aur / .sqlite)…</span><span class="hig-kbd">⌘O</span>
+        </button>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); saveSOD(false);">
+            <span>Save Active Workspace / Case</span><span class="hig-kbd">⌘S</span>
+        </button>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); saveSOD(true);">
+            <span>Save Case As…</span><span></span>
+        </button>
+        <div class="hig-menu-divider"></div>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); openCasePopup();">
+            <span>Case Details, MISP &amp; VirusTotal…</span><span></span>
+        </button>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); handleGlobalShortcutCommand('wal_sync');">
+            <span>Sync Latest WAL State from Disk</span><span class="hig-kbd">⌘R</span>
+        </button>
+        <div class="hig-menu-divider"></div>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); selectModule('help_guide');">
+            <span>Help &amp; Playbook (עברית / EN)</span><span class="hig-kbd">F1</span>
+        </button>
+        <button class="hig-menu-item" onclick="document.getElementById('aurora-file-menu').classList.remove('open'); openAboutPopup();">
+            <span>About Aurora IR</span><span></span>
+        </button>
+    </div>
+
+    <!-- Global Search Spotlight Results -->
+    <div id="global-search-results"></div>
+
+    <!-- Row 2: Multi-Analyst Workspace Tab Bar & Filter Pills -->
+    <div id="aurora-workspace-bar">
+        <div id="analyst-tabs-container" class="analyst-tabs-scroll"></div>
+
+        <div class="filter-pills-group">
+            <span style="font-size:11px;color:var(--text-tertiary);margin-right:2px;">Filter:</span>
+            <button class="filter-pill active" data-filter="all" onclick="applyWorkspaceFilterPill('all')">All Records</button>
+            <button class="filter-pill" data-filter="draft" onclick="applyWorkspaceFilterPill('draft')">Staged Drafts</button>
+            <button class="filter-pill" data-filter="merged" onclick="applyWorkspaceFilterPill('merged')">Merged Only</button>
+            <button class="filter-pill" data-filter="followup" onclick="applyWorkspaceFilterPill('followup')">Follow-up ★</button>
+        </div>
+    </div>
+
+    <!-- Main Body: Collapsible Apple Sidebar + Workspace Canvas -->
+    <div id="aurora-body">
+
+        <aside id="aurora-sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Investigation</div>
+                <button class="sidebar-item active" data-module="timeline" onclick="selectModule('timeline')">
+                    <span class="sidebar-item-left"><i class="fa fa-clock sidebar-item-icon"></i><span>Timeline</span></span>
+                    <span id="sb-count-timeline" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="investigated_systems" onclick="selectModule('investigated_systems')">
+                    <span class="sidebar-item-left"><i class="fa fa-crosshairs sidebar-item-icon"></i><span>Investigated Systems</span></span>
+                    <span id="sb-count-investigated_systems" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="malware" onclick="selectModule('malware')">
+                    <span class="sidebar-item-left"><i class="fa fa-bug sidebar-item-icon"></i><span>Malware / Tools</span></span>
+                    <span id="sb-count-malware" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="accounts" onclick="selectModule('accounts')">
+                    <span class="sidebar-item-left"><i class="fa fa-user-shield sidebar-item-icon"></i><span>Compromised Accounts</span></span>
+                    <span id="sb-count-accounts" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="network" onclick="selectModule('network')">
+                    <span class="sidebar-item-left"><i class="fa fa-network-wired sidebar-item-icon"></i><span>Network Indicators</span></span>
+                    <span id="sb-count-network" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="exfiltration" onclick="selectModule('exfiltration')">
+                    <span class="sidebar-item-left"><i class="fa fa-cloud-upload-alt sidebar-item-icon"></i><span>Exfiltration</span></span>
+                    <span id="sb-count-exfiltration" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="osint" onclick="selectModule('osint')">
+                    <span class="sidebar-item-left"><i class="fa fa-globe sidebar-item-icon"></i><span>OSINT</span></span>
+                    <span id="sb-count-osint" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="systems" onclick="selectModule('systems')">
+                    <span class="sidebar-item-left"><i class="fa fa-server sidebar-item-icon"></i><span>Systems Inventory</span></span>
+                    <span id="sb-count-systems" class="sidebar-item-count">0</span>
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Reporting &amp; Visuals</div>
+                <button class="sidebar-item" data-module="vis_timeline" onclick="selectModule('vis_timeline')">
+                    <span class="sidebar-item-left"><i class="fa fa-stream sidebar-item-icon"></i><span>Visual Timeline</span></span>
+                </button>
+                <button class="sidebar-item" data-module="lateral" onclick="selectModule('lateral')">
+                    <span class="sidebar-item-left"><i class="fa fa-project-diagram sidebar-item-icon"></i><span>Lateral Movement</span></span>
+                </button>
+                <button class="sidebar-item" data-module="activity" onclick="selectModule('activity')">
+                    <span class="sidebar-item-left"><i class="fa fa-chart-bar sidebar-item-icon"></i><span>Activity Plot</span></span>
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Case Management</div>
+                <button class="sidebar-item" data-module="investigators" onclick="selectModule('investigators')">
+                    <span class="sidebar-item-left"><i class="fa fa-id-badge sidebar-item-icon"></i><span>Investigators</span></span>
+                    <span id="sb-count-investigators" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="evidence" onclick="selectModule('evidence')">
+                    <span class="sidebar-item-left"><i class="fa fa-box-open sidebar-item-icon"></i><span>Evidence Locker</span></span>
+                    <span id="sb-count-evidence" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="actions" onclick="selectModule('actions')">
+                    <span class="sidebar-item-left"><i class="fa fa-tasks sidebar-item-icon"></i><span>Action Items</span></span>
+                    <span id="sb-count-actions" class="sidebar-item-count">0</span>
+                </button>
+                <button class="sidebar-item" data-module="casenotes" onclick="selectModule('casenotes')">
+                    <span class="sidebar-item-left"><i class="fa fa-sticky-note sidebar-item-icon"></i><span>Case Notes</span></span>
+                    <span id="sb-count-casenotes" class="sidebar-item-count">0</span>
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-label">Documentation</div>
+                <button class="sidebar-item" data-module="help_guide" onclick="selectModule('help_guide')">
+                    <span class="sidebar-item-left"><i class="fa fa-book-open sidebar-item-icon"></i><span>Help &amp; Playbook • עזרה</span></span>
+                    <span class="hig-pill hig-pill-blue" style="font-size:10px;padding:1px 6px;">HE/EN</span>
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div id="sidebar-workspace-summary" class="sidebar-mode-card"></div>
+            </div>
+        </aside>
+
+        <main id="workspace-canvas">
+            <div id="workspace-banner"></div>
+            <div id="grid-card-shell">
+                <div id="main"></div>
+                <div id="custom-view-host"></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     Modal 1: "+ Add Analyst" Workspace Profile Modal
+     ========================================================================== -->
+<div id="modal-add-analyst" class="hig-backdrop" onclick="if(event.target===this) closeAddAnalystModal()">
+    <div class="hig-modal">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Add Analyst Workspace</h3>
+                <p class="hig-modal-subtitle">Create a personal non-locking staging tab backed by an isolated analyst shard.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeAddAnalystModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div class="hig-field-grid">
+                <div class="hig-field">
+                    <label class="hig-label">Analyst Full Name</label>
+                    <input id="analyst-name-input" class="hig-input" type="text" placeholder="e.g. Dana Chen" oninput="autoFillCallsign(this.value)" onkeydown="if(event.key==='Enter') submitAddAnalystModal()">
+                </div>
+                <div class="hig-field">
+                    <label class="hig-label">Callsign / Short Badge</label>
+                    <input id="analyst-callsign-input" class="hig-input mono" type="text" maxlength="8" placeholder="DANA" oninput="this.dataset.manual='true'">
+                </div>
+            </div>
+            <div class="hig-field">
+                <label class="hig-label">Investigation Role</label>
+                <select id="analyst-role-select" class="hig-select">
+                    <option value="Lead Incident Responder">Lead Incident Responder</option>
+                    <option value="Host Forensics Analyst">Host Forensics Analyst</option>
+                    <option value="Malware & Reverse Engineering">Malware &amp; Reverse Engineering</option>
+                    <option value="Network & Threat Intelligence">Network &amp; Threat Intelligence</option>
+                </select>
+            </div>
+            <div class="hig-field" style="margin-bottom:0;">
+                <label class="hig-label">Attribution Color Badge</label>
+                <div id="analyst-color-swatches" class="swatch-row" style="margin-top:4px;"></div>
+            </div>
+        </div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Syncs automatically to Investigators &amp; <code>case_data/analysts/</code></span>
+            <div style="display:flex;gap:8px;">
+                <button class="hig-btn" onclick="closeAddAnalystModal()">Cancel</button>
+                <button class="hig-btn hig-btn-primary" onclick="submitAddAnalystModal()">Create Workspace Tab</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     Modal 2: "Merge Work to Master" Diff & Conflict Resolution Drawer
+     ========================================================================== -->
+<div id="modal-merge-review" class="hig-backdrop" onclick="if(event.target===this) closeMergeReviewModal()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Merge Analyst Workspace to Master Case</h3>
+                <p class="hig-modal-subtitle">Review staged additions, field modifications, and side-by-side duplicate IOC / timestamp flags before committing.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeMergeReviewModal()">✕</button>
+        </div>
+        <div id="merge-review-body" class="hig-modal-body"></div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Commits atomically via WAL journal with full analyst attribution.</span>
+            <div style="display:flex;gap:8px;">
+                <button class="hig-btn" onclick="closeMergeReviewModal()">Close</button>
+                <button id="btn-confirm-merge" class="hig-btn hig-btn-primary" onclick="confirmExecuteMerge()">Commit Merge to Master</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     Modal 3: Local / Private AI Connection Settings Modal
+     ========================================================================== -->
+<div id="modal-ai-settings" class="hig-backdrop" onclick="if(event.target===this) closeAISettingsModal()">
+    <div class="hig-modal">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Local LLM &amp; Air-Gap AI Settings</h3>
+                <p class="hig-modal-subtitle">Configure any OpenAI-compatible local or private endpoint. Credentials stay strictly in local userData.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeAISettingsModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div class="hig-field">
+                <label class="hig-label">Quick Endpoint Presets</label>
+                <div id="ai-preset-strip" class="hig-segmented" style="width:100%;justify-content:space-between;">
+                    <button type="button" class="hig-seg-btn active" data-preset="ollama" onclick="applyAIPreset('ollama')" style="flex:1;">Ollama</button>
+                    <button type="button" class="hig-seg-btn" data-preset="lmstudio" onclick="applyAIPreset('lmstudio')" style="flex:1;">LM Studio</button>
+                    <button type="button" class="hig-seg-btn" data-preset="openwebui" onclick="applyAIPreset('openwebui')" style="flex:1;">Open WebUI</button>
+                    <button type="button" class="hig-seg-btn" data-preset="vllm" onclick="applyAIPreset('vllm')" style="flex:1;">vLLM</button>
+                    <button type="button" class="hig-seg-btn" data-preset="gemini" onclick="applyAIPreset('gemini')" style="flex:1;">Gemini API</button>
+                </div>
+            </div>
+            <div class="hig-field">
+                <label class="hig-label">OpenAI-Compatible Base Endpoint URL</label>
+                <input id="ai-endpoint-input" class="hig-input mono" type="text" placeholder="http://localhost:11434/v1">
+            </div>
+            <div class="hig-field">
+                <label class="hig-label"><span>API Key <span style="font-weight:400;color:var(--text-tertiary);">(Optional for local Ollama)</span></span></label>
+                <input id="ai-apikey-input" class="hig-input mono" type="password" placeholder="sk-… (stored locally, never written to case file)">
+            </div>
+            <div class="hig-field-grid">
+                <div class="hig-field" style="margin-bottom:0;">
+                    <label class="hig-label">
+                        <span>Model Name</span>
+                        <button type="button" class="hig-btn hig-btn-subtle" style="height:20px;padding:0 6px;font-size:11px;color:var(--accent-blue);" onclick="fetchAIModelsList()">↻ Fetch Models</button>
+                    </label>
+                    <input id="ai-model-input" list="ai-model-datalist" class="hig-input mono" type="text" placeholder="llama3.1:8b">
+                    <datalist id="ai-model-datalist">
+                        <option value="llama3.1:8b">
+                        <option value="qwen2.5-coder:14b">
+                        <option value="mistral-nemo:12b">
+                        <option value="deepseek-r1:14b">
+                    </datalist>
+                </div>
+                <div class="hig-field" style="margin-bottom:0;">
+                    <label class="hig-label">Extraction Temperature</label>
+                    <input id="ai-temp-input" class="hig-input mono" type="number" step="0.05" min="0" max="1" value="0.1">
+                </div>
+            </div>
+            <div id="ai-test-status" style="margin-top:14px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--bg-window);border:var(--border-hairline);font-size:12px;"></div>
+        </div>
+        <div class="hig-modal-footer">
+            <button type="button" class="hig-btn hig-btn-tinted" onclick="testAIConnectionNow()">Test Connection</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="closeAISettingsModal()">Cancel</button>
+                <button type="button" class="hig-btn hig-btn-primary" onclick="saveAISettingsFromModal()">Save AI Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     Modal 4: "Paste Payload (AI Extract)" Smart Ingestion Drawer
+     ========================================================================== -->
+<div id="modal-paste-payload" class="hig-backdrop" onclick="if(event.target===this) closePastePayloadModal()">
+    <div class="hig-modal xl">
+        <div class="hig-modal-header">
+            <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <h3 class="hig-modal-title">Paste Forensic Payload — Smart Entity Extractor</h3>
+                    <span id="paste-active-model-pill" class="hig-pill hig-pill-blue mono-cell">llama3.1:8b</span>
+                </div>
+                <p class="hig-modal-subtitle">Paste raw EVTX/Sysmon XML, PowerShell scripts, SIEM alerts, EDR trees, email headers, firewall logs, or IOC dumps.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closePastePayloadModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="font-size:11.5px;font-weight:600;color:var(--text-secondary);">Load Sample Artifact:</span>
+                    <button type="button" class="hig-btn" style="height:25px;font-size:11.5px;" onclick="loadSampleForensicPayload('sysmon')">Sysmon EVTX + PowerShell C2</button>
+                    <button type="button" class="hig-btn" style="height:25px;font-size:11.5px;" onclick="loadSampleForensicPayload('edr')">EDR LSASS Dump + Exfil Alert</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <button type="button" class="hig-btn" onclick="runPayloadExtraction('heuristic')">Instant Offline Parse (Regex/EVTX)</button>
+                    <button type="button" class="hig-btn hig-btn-primary" onclick="runPayloadExtraction('llm')">Extract with Local LLM</button>
+                </div>
+            </div>
+
+            <textarea id="payload-raw-textarea" class="hig-textarea mono" rows="7" placeholder="Paste raw Windows Event XML (<Event>...</Event>), Sysmon logs, PowerShell command lines, EDR process trees, firewall flows, or defanged IOCs here…"></textarea>
+
+            <div id="payload-extract-status" style="margin:10px 0;font-size:12px;"></div>
+            <div id="payload-staging-preview"></div>
+        </div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Checked items stage into your active Analyst Workspace with UUIDv7 &amp; attribution ready for Merge review.</span>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="closePastePayloadModal()">Close</button>
+                <button id="btn-commit-payload-preview" type="button" class="hig-btn hig-btn-primary" style="display:none;" onclick="commitPayloadPreviewToWorkspace()">Add to My Workspace</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contextual macOS Hover Popover (`<InfoTooltip />`) & Toast Stack -->
+<div id="aurora-info-tooltip" role="tooltip"></div>
+<div id="aurora-toast-stack"></div>
+
+<script type="text/javascript">
+    $(function () {
+        // Initialize w2ui canvas layout & grids
+        $('#main').w2layout(config.main_layout);
+        w2ui.main_layout.content('main', $().w2grid(config.grd_timeline));
+
+        // Initialize all remaining Aurora module grids & forms in memory
+        $().w2grid(config.grd_investigated_systems);
+        $().w2grid(config.grd_investigators);
+        $().w2grid(config.grd_evidence);
+        $().w2grid(config.grd_malware);
+        $().w2grid(config.grd_accounts);
+        $().w2grid(config.grd_network);
+        $().w2grid(config.grd_exfiltration);
+        $().w2grid(config.grd_osint);
+        $().w2grid(config.grd_systems);
+        $().w2grid(config.grd_actions);
+        $().w2grid(config.grd_casenotes);
+        $().w2grid(config.grd_add_misp);
+        $().w2grid(config.grd_import_mapping);
+        $().w2layout(config.popup_layout);
+        $().w2layout(config.webdav_popup_layout);
+        $().w2form(config.case_form);
+        $().w2form(config.webdav_form);
+
+        // Wire controllers, tooltips, AI config & multiplayer workspace state
+        registerComponents();
+        if (typeof initAISubsystem === 'function') initAISubsystem();
+        if (typeof initInfoTooltips === 'function') initInfoTooltips();
+
+        loadActiveWorkspaceIntoGrids();
+        startAutoSave();
+    });
+</script>
+
+</body>
+</html>

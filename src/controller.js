@@ -1,0 +1,503 @@
+/**
+ * Aurora IR — Main UI Event Controller, Sidebar Navigation, Segmented Controls & Shortcuts
+ */
+
+function selectModule(moduleId) {
+    if (!moduleId) return;
+    try {
+        syncAllChanges();
+    } catch (syncErr) {
+        console.warn('syncAllChanges warning during navigation:', syncErr);
+    }
+    active_module_id = moduleId;
+
+    // Highlight sidebar item
+    var sbItems = document.querySelectorAll('.sidebar-item');
+    for (var i = 0; i < sbItems.length; i++) {
+        sbItems[i].classList.toggle('active', sbItems[i].getAttribute('data-module') === moduleId);
+    }
+
+    // Highlight top segmented view switcher
+    var segBtns = document.querySelectorAll('#aurora-view-segments .hig-seg-btn');
+    for (var s = 0; s < segBtns.length; s++) {
+        var segTarget = segBtns[s].getAttribute('data-seg');
+        var isSegMatch =
+            (segTarget === 'grid' && ['vis_timeline', 'lateral', 'activity', 'help_guide'].indexOf(moduleId) === -1) ||
+            (segTarget === moduleId);
+        segBtns[s].classList.toggle('active', isSegMatch);
+    }
+
+    var mainEl = document.getElementById('main');
+    var customHost = document.getElementById('custom-view-host');
+    var bannerEl = document.getElementById('workspace-banner');
+
+    if (moduleId === 'help_guide') {
+        if (bannerEl) bannerEl.style.display = 'none';
+        if (mainEl) mainEl.style.display = 'none';
+        if (customHost) {
+            customHost.style.display = 'block';
+            customHost.scrollTop = 0;
+            if (typeof renderBuiltInHelpPage === 'function') {
+                renderBuiltInHelpPage(customHost);
+            }
+        }
+        return;
+    }
+
+    if (bannerEl) bannerEl.style.display = 'flex';
+    if (customHost) customHost.style.display = 'none';
+    if (mainEl) mainEl.style.display = 'block';
+
+    propagateDropdownLookups();
+
+    switch (moduleId) {
+        case 'timeline':
+            w2ui.main_layout.content('main', w2ui.grd_timeline);
+            break;
+        case 'investigated_systems':
+            w2ui.main_layout.content('main', w2ui.grd_investigated_systems);
+            break;
+        case 'malware':
+            w2ui.main_layout.content('main', w2ui.grd_malware);
+            break;
+        case 'accounts':
+            w2ui.main_layout.content('main', w2ui.grd_accounts);
+            break;
+        case 'network':
+            w2ui.main_layout.content('main', w2ui.grd_network);
+            break;
+        case 'exfiltration':
+            w2ui.main_layout.content('main', w2ui.grd_exfiltration);
+            break;
+        case 'osint':
+            w2ui.main_layout.content('main', w2ui.grd_osint);
+            break;
+        case 'systems':
+            w2ui.main_layout.content('main', w2ui.grd_systems);
+            break;
+        case 'investigators':
+            w2ui.main_layout.content('main', w2ui.grd_investigators);
+            break;
+        case 'evidence':
+            w2ui.main_layout.content('main', w2ui.grd_evidence);
+            break;
+        case 'actions':
+            w2ui.main_layout.content('main', w2ui.grd_actions);
+            break;
+        case 'casenotes':
+            w2ui.main_layout.content('main', w2ui.grd_casenotes);
+            break;
+        case 'vis_timeline':
+            showTimelineView();
+            break;
+        case 'lateral':
+            showLateralMovement();
+            break;
+        case 'activity':
+            showActivityPlot();
+            break;
+    }
+
+    setTimeout(function () {
+        if (w2ui.main_layout) w2ui.main_layout.resize();
+        if (typeof applyWorkspaceFilterPill === 'function') {
+            applyWorkspaceFilterPill(active_filter_mode, true);
+        }
+        if (typeof bindGridColumnTooltips === 'function') {
+            bindGridColumnTooltips();
+        }
+    }, 30);
+}
+
+function toggleSidebar() {
+    var sb = document.getElementById('aurora-sidebar');
+    if (!sb) return;
+    sb.classList.toggle('collapsed');
+    setTimeout(function () {
+        if (w2ui.main_layout) w2ui.main_layout.resize();
+    }, 170);
+}
+
+function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
+    gridObj.toolbar.onClick = function (event) {
+        switch (event.target) {
+            case 'add':
+                if (!isCurrentWorkspaceEditable()) {
+                    showAuroraToast('Select or add an Analyst Tab to stage new records');
+                    return;
+                }
+                var defaults = extraDefaultsFn ? extraDefaultsFn() : {};
+                var rec = createStampedRecord(gridObj, defaults);
+                gridObj.add(rec);
+                syncAllChanges();
+                break;
+            case 'remove':
+                if (!isCurrentWorkspaceEditable()) return;
+                gridObj.remove.apply(gridObj, gridObj.getSelection());
+                syncAllChanges();
+                break;
+            case 'import':
+                show_import_dialog(gridObj);
+                break;
+            case 'export':
+                export_csv(gridObj);
+                break;
+        }
+    };
+
+    // Whenever an inline edit completes, sync workspace delta badge automatically
+    var origOnChange = gridObj.onChange;
+    gridObj.onChange = function (event) {
+        if (origOnChange) origOnChange(event);
+        event.onComplete = function () {
+            syncAllChanges();
+            gridObj.refresh();
+        };
+    };
+}
+
+registerComponents = function () {
+
+    // Wire standard toolbars across all 12 Aurora grids
+    wireStandardGridToolbar(w2ui.grd_timeline, function () {
+        return { date_time: new Date().toISOString().slice(0, 19).replace('T', ' '), visual: true };
+    });
+    wireStandardGridToolbar(w2ui.grd_investigated_systems, function () {
+        return { date_added: Date.now(), date_updated: Date.now(), verdict: 'Infected', analysis_status: 'In Progress' };
+    });
+    wireStandardGridToolbar(w2ui.grd_malware, function () {
+        return { date_added: Date.now() };
+    });
+    wireStandardGridToolbar(w2ui.grd_accounts, function () {
+        return { date_added: Date.now() };
+    });
+    wireStandardGridToolbar(w2ui.grd_network, function () {
+        return { date_added: Date.now() };
+    });
+    wireStandardGridToolbar(w2ui.grd_exfiltration, function () {
+        return {};
+    });
+    wireStandardGridToolbar(w2ui.grd_osint, function () {
+        return {};
+    });
+    wireStandardGridToolbar(w2ui.grd_systems, function () {
+        return { pin: true };
+    });
+    wireStandardGridToolbar(w2ui.grd_investigators, function () {
+        return {};
+    });
+    wireStandardGridToolbar(w2ui.grd_evidence, function () {
+        return { date_acquired: new Date().toISOString().slice(0, 19).replace('T', ' ') };
+    });
+    wireStandardGridToolbar(w2ui.grd_actions, function () {
+        return { date_added: Date.now(), date_due: Date.now(), status: 'Assigned' };
+    });
+    wireStandardGridToolbar(w2ui.grd_casenotes, function () {
+        return { date_added: Date.now(), owner: getActiveAnalystProfile().callsign };
+    });
+
+    w2ui.grd_systems.onChange = function (event) {
+        updateSystems(event);
+        event.onComplete = function () { syncAllChanges(); };
+    };
+
+    w2ui.grd_investigated_systems.onChange = function (event) {
+        if (w2ui.grd_investigated_systems.records[event.index]) {
+            w2ui.grd_investigated_systems.records[event.index].date_updated = Date.now();
+        }
+        event.onComplete = function () { syncAllChanges(); };
+    };
+
+    // Context Menus
+    w2ui.grd_timeline.onMenuClick = function (event) {
+        if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_timeline.save();
+            var src = w2ui.grd_timeline.get(event.recid);
+            if (!src) return;
+            w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
+                date_time: src.date_time,
+                event_host: src.event_host,
+                event_type: src.event_type,
+                direction: src.direction,
+                event_source_host: src.event_source_host,
+                killchain: src.killchain,
+                event_data: src.event_data,
+                notes: src.notes,
+                visual: src.visual
+            }));
+            syncAllChanges();
+        }
+    };
+
+    w2ui.grd_investigated_systems.onMenuClick = function (event) {
+        w2ui.grd_investigated_systems.save();
+        var src = w2ui.grd_investigated_systems.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'to_tl') {
+            w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
+                event_host: src.hostname,
+                event_data: src.summary,
+                followup: true,
+                visual: true,
+                date_time: src.first_compromise
+            }));
+            syncAllChanges();
+            showAuroraToast('Added first compromise timestamp to Timeline');
+        } else if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_investigated_systems.add(createStampedRecord(w2ui.grd_investigated_systems, {
+                verdict: src.verdict,
+                summary: src.summary,
+                analysis_required: src.analysis_required,
+                date_added: Date.now()
+            }));
+            syncAllChanges();
+        }
+    };
+
+    w2ui.grd_malware.onMenuClick = function (event) {
+        w2ui.grd_malware.save();
+        var src = w2ui.grd_malware.get(event.recid);
+        if (!src) return;
+        switch (event.menuItem.id) {
+            case 'duplicate':
+                w2ui.grd_malware.add(createStampedRecord(w2ui.grd_malware, {
+                    hostname: src.hostname,
+                    text: src.text,
+                    path_on_disk: src.path_on_disk,
+                    md5: src.md5,
+                    notes: src.notes,
+                    date_added: Date.now()
+                }));
+                syncAllChanges();
+                break;
+            case 'to_hosts':
+                for (var i = 0; i < w2ui.grd_investigated_systems.records.length; i++) {
+                    if (src.hostname && src.hostname == w2ui.grd_investigated_systems.records[i].hostname) {
+                        w2alert('Host is already listed in Investigated Systems.');
+                        return;
+                    }
+                }
+                w2ui.grd_investigated_systems.add(createStampedRecord(w2ui.grd_investigated_systems, {
+                    hostname: src.hostname,
+                    summary: 'Malware artifact (' + (src.path_on_disk || '') + (src.text || '') + '). ' + (src.notes || ''),
+                    first_compromise: src.creation_date,
+                    verdict: 'Infected',
+                    date_added: Date.now()
+                }));
+                syncAllChanges();
+                showAuroraToast('Promoted host to Investigated Systems');
+                break;
+            case 'to_tl':
+                w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
+                    event_host: src.hostname,
+                    event_type: 'Malware',
+                    event_data: 'Malware created (' + (src.path_on_disk || '') + (src.text || '') + '). ' + (src.notes || ''),
+                    followup: true,
+                    visual: true,
+                    date_time: src.creation_date
+                }));
+                syncAllChanges();
+                showAuroraToast('Sent malware creation event to Timeline');
+                break;
+            case 'misp':
+                openMispAddMalwarePopup(event.recid);
+                break;
+            case 'vt':
+                check_vt(w2ui.grd_malware, event.recid);
+                break;
+        }
+    };
+
+    w2ui.grd_accounts.onMenuClick = function (event) {
+        if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_accounts.save();
+            var src = w2ui.grd_accounts.get(event.recid);
+            if (!src) return;
+            w2ui.grd_accounts.add(createStampedRecord(w2ui.grd_accounts, {
+                account_name: src.account_name,
+                domain: src.domain,
+                sid: src.sid,
+                privileges: src.privileges,
+                context: src.context,
+                date_added: Date.now()
+            }));
+            syncAllChanges();
+        }
+    };
+
+    w2ui.grd_network.onMenuClick = function (event) {
+        w2ui.grd_network.save();
+        var src = w2ui.grd_network.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'misp') {
+            openMispAddNetworkPopup(event.recid);
+        } else if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_network.add(createStampedRecord(w2ui.grd_network, {
+                ip: src.ip,
+                domainname: src.domainname,
+                port: src.port,
+                malware: src.malware,
+                context: src.context,
+                date_added: Date.now()
+            }));
+            syncAllChanges();
+        }
+    };
+
+    w2ui.grd_exfiltration.onMenuClick = function (event) {
+        w2ui.grd_exfiltration.save();
+        var src = w2ui.grd_exfiltration.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'to_tl') {
+            w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
+                event_host: src.stagingsystem,
+                event_source_host: src.exfil_to,
+                event_data: (src.filename || 'Archive') + ' exfiltrated.',
+                followup: true,
+                visual: true,
+                event_type: 'Exfil',
+                notes: src.notes || '',
+                direction: '->',
+                date_time: src.exfiltime
+            }));
+            syncAllChanges();
+            showAuroraToast('Added exfiltration event to Timeline');
+        } else if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_exfiltration.add(createStampedRecord(w2ui.grd_exfiltration, {
+                created: src.created,
+                exfiltime: src.exfiltime,
+                stagingsystem: src.stagingsystem,
+                original: src.original,
+                exfil_to: src.exfil_to,
+                filename: src.filename,
+                size: src.size,
+                contents: src.contents,
+                notes: src.notes
+            }));
+            syncAllChanges();
+        }
+    };
+
+    w2ui.grd_evidence.onMenuClick = function (event) {
+        if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_evidence.save();
+            var src = w2ui.grd_evidence.get(event.recid);
+            if (!src) return;
+            w2ui.grd_evidence.add(createStampedRecord(w2ui.grd_evidence, {
+                date_acquired: src.date_acquired,
+                type: src.type,
+                name: src.name,
+                description: src.description,
+                size: src.size,
+                hash: src.hash,
+                provider: src.provider,
+                location: src.location
+            }));
+            syncAllChanges();
+        }
+    };
+
+    // MISP & CSV Import popups
+    w2ui.grd_add_misp.toolbar.onClick = function (event) {
+        if (event.target === 'send') {
+            add_attributes_misp(w2ui.grd_add_misp, w2ui.grd_add_misp.getSelection());
+        }
+    };
+
+    w2ui.grd_import_mapping.toolbar.onClick = function (event) {
+        if (event.target === 'import') {
+            import_data();
+            syncAllChanges();
+        }
+    };
+
+    // Case Configuration Form
+    w2ui.case_form.actions.save = function () {
+        master_case_data.case_id = w2ui.case_form.record['caseid'];
+        master_case_data.client = w2ui.case_form.record['client'];
+        master_case_data.start_date = w2ui.case_form.record['start_date'];
+        master_case_data.summary = w2ui.case_form.record['summary'];
+        master_case_data.mispserver = w2ui.case_form.record['mispserver'];
+        master_case_data.mispapikey = w2ui.case_form.record['mispapikey'];
+        master_case_data.mispeventid = w2ui.case_form.record['mispeventid'];
+        master_case_data.vtapikey = w2ui.case_form.record['vtapikey'];
+        case_data.case_id = master_case_data.case_id;
+        case_data.mispserver = master_case_data.mispserver;
+        case_data.mispapikey = master_case_data.mispapikey;
+        case_data.mispeventid = master_case_data.mispeventid;
+        case_data.vtapikey = master_case_data.vtapikey;
+        w2popup.close();
+        if (typeof updateMultiplayerChrome === 'function') updateMultiplayerChrome();
+        showAuroraToast('Updated Case Configuration');
+    };
+
+    w2ui.case_form.actions.testmispconnection = function () { misp_connection_test(); };
+    w2ui.case_form.actions.testvtconnection = function () { vt_connection_test(); };
+
+    // Electron Menu Accelerators & Renderer Keyboard Shortcuts
+    try {
+        var ipcRenderer = require('electron').ipcRenderer;
+        ipcRenderer.on('aurora:shortcut', function (_ev, cmd) {
+            handleGlobalShortcutCommand(cmd);
+        });
+    } catch (_) {}
+
+    document.addEventListener('keydown', function (e) {
+        var mod = e.metaKey || e.ctrlKey;
+        if (mod && e.key && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            handleGlobalShortcutCommand('global_search');
+        } else if (mod && e.shiftKey && e.key && e.key.toLowerCase() === 'v') {
+            e.preventDefault();
+            handleGlobalShortcutCommand('paste_payload');
+        } else if (mod && !e.shiftKey && e.key && e.key.toLowerCase() === 'm') {
+            e.preventDefault();
+            handleGlobalShortcutCommand('merge_work');
+        } else if (mod && !e.shiftKey && e.key && e.key.toLowerCase() === 'b') {
+            e.preventDefault();
+            handleGlobalShortcutCommand('toggle_sidebar');
+        } else if ((mod && !e.shiftKey && e.key === '/') || e.key === 'F1') {
+            e.preventDefault();
+            handleGlobalShortcutCommand('open_help');
+        } else if (e.key === 'Escape') {
+            var pop = document.getElementById('global-search-results');
+            if (pop) pop.classList.remove('open');
+            var fileMenu = document.getElementById('aurora-file-menu');
+            if (fileMenu) fileMenu.classList.remove('open');
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var fileMenu = document.getElementById('aurora-file-menu');
+        var fileBtn = document.getElementById('btn-file-menu');
+        if (fileMenu && fileMenu.classList.contains('open') && !fileMenu.contains(e.target) && (!fileBtn || !fileBtn.contains(e.target))) {
+            fileMenu.classList.remove('open');
+        }
+        var searchPop = document.getElementById('global-search-results');
+        var searchInput = document.getElementById('global-search-input');
+        if (searchPop && searchPop.classList.contains('open') && !searchPop.contains(e.target) && e.target !== searchInput) {
+            searchPop.classList.remove('open');
+        }
+    });
+};
+
+function handleGlobalShortcutCommand(cmd) {
+    switch (cmd) {
+        case 'new_case': newSOD(); break;
+        case 'open_case': openSOD(); break;
+        case 'save_case': saveSOD(false); break;
+        case 'ai_settings': if (typeof openAISettingsModal === 'function') openAISettingsModal(); break;
+        case 'paste_payload': if (typeof openPastePayloadModal === 'function') openPastePayloadModal(); break;
+        case 'merge_work': if (typeof openMergeReviewModal === 'function') openMergeReviewModal(); break;
+        case 'add_analyst': if (typeof openAddAnalystModal === 'function') openAddAnalystModal(); break;
+        case 'wal_sync': updateSOD(); showAuroraToast('Synced latest WAL / shard state from disk'); break;
+        case 'toggle_sidebar': toggleSidebar(); break;
+        case 'toggle_hints': if (typeof toggleHintsEnabled === 'function') toggleHintsEnabled(); break;
+        case 'open_help': selectModule('help_guide'); break;
+        case 'about': openAboutPopup(); break;
+        case 'global_search':
+            var s = document.getElementById('global-search-input');
+            if (s) { s.focus(); s.select(); }
+            break;
+    }
+}

@@ -1,0 +1,10 @@
+.idea
+.vscode
+node_modules/
+release-builds/
+*.zip
+*.tmp
+*.wal.*
+*~
+.DS_Store
+Thumbs.db
