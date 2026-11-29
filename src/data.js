@@ -21,11 +21,11 @@ analyst_shards = {};
 // Active workspace: 'master' or analyst.id
 active_workspace_id = "master";
 
-// In Master view, default to safe Read-Only Reference mode (can be toggled if needed)
-master_direct_edit = false;
+// Solo-friendly default: Master is directly editable out of the box (can be locked in Preferences for strict review)
+master_direct_edit = true;
 
 // Legacy compatibility flag: true whenever current workspace permits editing
-lockedByMe = false;
+lockedByMe = true;
 
 // Active composite view data bound to grids & visualizations
 case_data = persistenceEngine.deepClone(master_case_data);
@@ -383,7 +383,6 @@ function newSOD() {
             master_case_data = persistenceEngine.migrateCaseData(data_template, data_template);
             analyst_shards = {};
             active_workspace_id = 'master';
-            master_direct_edit = false;
             currentfile = "";
             _lastMasterMtimeMs = 0;
             loadActiveWorkspaceIntoGrids();
@@ -484,7 +483,6 @@ function openSODFile() {
         currentfile = chosenPath;
         analyst_shards = {};
         active_workspace_id = 'master';
-        master_direct_edit = false;
 
         var migratedFrom = null;
         var fs = require('fs');

@@ -247,15 +247,14 @@ function migrateCaseData(rawCase, defaultTemplate) {
     }
     if (!Array.isArray(merged.system_types) || merged.system_types.length === 0) {
         merged.system_types = [
-            { id: 1, text: 'Desktop' },
+            { id: 1, text: 'Workstation' },
             { id: 2, text: 'Server' },
-            { id: 3, text: 'Phone' },
-            { id: 4, text: 'Tablet' },
-            { id: 5, text: 'TV' },
-            { id: 6, text: 'Networking device' },
-            { id: 7, text: 'IoT device' },
-            { id: 8, text: 'Other' },
-            { id: 9, text: 'Attacker Infra' }
+            { id: 3, text: 'Domain Controller' },
+            { id: 4, text: 'Cloud / VM' },
+            { id: 5, text: 'Networking / Firewall' },
+            { id: 6, text: 'Identity / SaaS' },
+            { id: 7, text: 'Attacker Infra' },
+            { id: 8, text: 'Other' }
         ];
     }
 

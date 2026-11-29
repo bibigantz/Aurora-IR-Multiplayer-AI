@@ -373,13 +373,14 @@ function showLateralMovement(skipSync) {
                 edges: {},
                 nodes: { font: { size: 13, face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif', color: '#1D1D1F' } },
                 groups: {
+                    'Workstation': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf109', size: 46, color: '#007AFF' } },
                     'Desktop': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf109', size: 46, color: '#007AFF' } },
                     'Server': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf233', size: 46, color: '#5856D6' } },
-                    'Phone': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf10b', size: 46, color: '#FF2D55' } },
-                    'Tablet': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf10a', size: 46, color: '#AF52DE' } },
-                    'TV': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf26c', size: 46, color: '#FF9500' } },
+                    'Domain Controller': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf233', size: 50, color: '#AF52DE' } },
+                    'Cloud / VM': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf0c2', size: 46, color: '#00C7BE' } },
+                    'Networking / Firewall': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf0e8', size: 46, color: '#FF9500' } },
                     'Networking device': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf0c2', size: 46, color: '#00C7BE' } },
-                    'IoT device': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf2db', size: 46, color: '#34C759' } },
+                    'Identity / SaaS': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf084', size: 46, color: '#34C759' } },
                     'Other': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf1e6', size: 46, color: '#8E8E93' } },
                     'Attacker Infra': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf21b', size: 46, color: '#FF3B30' } }
                 }

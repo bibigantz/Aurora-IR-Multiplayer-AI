@@ -22,7 +22,6 @@
     <!-- Aurora Application Modules -->
     <script src="data_template.js"></script>
     <script src="misp.js"></script>
-    <script src="js/webdav_lib.js"></script>
     <script src="virustotal.js"></script>
     <script src="gui_definitions.js"></script>
     <script src="data.js"></script>
@@ -41,9 +40,9 @@
 
 <div id="aurora-app">
 
-    <!-- Row 1: Minimalist macOS Sonoma Top Bar (3-Zone Layout) -->
+    <!-- Single Unified Minimalist Top Bar -->
     <header id="aurora-topbar">
-        <!-- Left: Sidebar Toggle + Unified Case Title Menu -->
+        <!-- Left: Sidebar Toggle + Case Menu + Inline Workspace Tabs -->
         <div class="topbar-group topbar-left">
             <button id="btn-toggle-sidebar" class="hig-icon-btn" data-tooltip-key="btn_toggle_sidebar" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
                 <i class="fa fa-columns"></i>
@@ -52,28 +51,34 @@
             <button id="btn-file-menu" class="case-title-trigger" data-tooltip-key="btn_file_menu" onclick="toggleTopPopover('aurora-file-menu', event)">
                 <span class="topbar-brand-mark">A</span>
                 <span id="case-pill-label" class="case-title-text">INC-2026-001</span>
-                <span class="status-dot" title="WAL Non-Locking Sync"></span>
                 <i class="fa fa-chevron-down case-title-caret"></i>
             </button>
+
+            <div class="topbar-divider"></div>
+
+            <div id="analyst-tabs-container" class="analyst-tabs-scroll"></div>
         </div>
 
-        <!-- Center: Calm Spotlight Omnibox -->
+        <!-- Center: Clean Search Box -->
         <div class="topbar-center">
             <div class="topbar-search-wrap" data-tooltip-key="global_search">
                 <i class="fa fa-search topbar-search-icon"></i>
-                <input id="global-search-input" class="topbar-search-input" type="text" placeholder="Search IOCs, hosts, timeline…" oninput="runGlobalSpotlightSearch(this.value)" onfocus="if(this.value) runGlobalSpotlightSearch(this.value)">
-                <span class="hig-kbd topbar-search-shortcut">⌘K</span>
+                <input id="global-search-input" class="topbar-search-input" type="text" placeholder="Search case…" oninput="runGlobalSpotlightSearch(this.value)" onfocus="if(this.value) runGlobalSpotlightSearch(this.value)">
             </div>
         </div>
 
-        <!-- Right: 2 Primary Actions + Control Center Gear + Help Icon -->
+        <!-- Right: Primary Actions + Preferences + Help -->
         <div class="topbar-group topbar-right">
+            <button id="btn-draft-filter" class="hig-btn" style="display:none;height:28px;font-size:12px;" onclick="applyWorkspaceFilterPill(active_filter_mode === 'draft' ? 'all' : 'draft')">
+                <span>Drafts Only</span>
+            </button>
+
             <button id="btn-paste-payload" class="hig-btn hig-btn-tinted" data-tooltip-key="btn_paste_payload" onclick="openPastePayloadModal()">
                 <i class="fa fa-bolt"></i>
                 <span>AI Extract</span>
             </button>
 
-            <button id="btn-merge-work" class="hig-btn" data-tooltip-key="btn_merge_work" onclick="openMergeReviewModal()">
+            <button id="btn-merge-work" class="hig-btn" style="display:none;" data-tooltip-key="btn_merge_work" onclick="openMergeReviewModal()">
                 <i class="fa fa-code-branch"></i>
                 <span>Merge</span>
                 <span id="merge-count-badge" class="hig-badge-counter" style="display:none;">0</span>
@@ -96,17 +101,16 @@
     <div id="aurora-file-menu" class="hig-dropdown-menu">
         <div class="popover-meta-header">
             <div style="font-weight:600;color:var(--text-primary);font-size:12px;" id="file-menu-case-subtitle">Unsaved Case Buffer</div>
-            <div style="font-size:11px;color:var(--accent-green-text);">● WAL Non-Locking Multiplayer</div>
         </div>
         <div class="hig-menu-divider"></div>
         <button class="hig-menu-item" onclick="closeAllPopovers(); newSOD();">
-            <span>New Case</span><span class="hig-kbd">⌘N</span>
+            <span>New Case</span><span class="hig-kbd">Ctrl+N</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openSOD();">
-            <span>Open Case…</span><span class="hig-kbd">⌘O</span>
+            <span>Open Case…</span><span class="hig-kbd">Ctrl+O</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); saveSOD(false);">
-            <span>Save</span><span class="hig-kbd">⌘S</span>
+            <span>Save</span><span class="hig-kbd">Ctrl+S</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); saveSOD(true);">
             <span>Save As…</span><span></span>
@@ -116,28 +120,26 @@
             <span>Case Details, MISP &amp; VT…</span><span></span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); handleGlobalShortcutCommand('wal_sync');">
-            <span>Sync from Disk</span><span class="hig-kbd">⌘R</span>
+            <span>Reload from Disk</span><span class="hig-kbd">Ctrl+R</span>
         </button>
     </div>
 
-    <!-- Right Popover: Apple Control-Center Settings & Quick Switches -->
+    <!-- Right Popover: Control Center Settings -->
     <div id="aurora-prefs-menu" class="hig-dropdown-menu prefs-popover">
         <div class="popover-section-title">AI &amp; Integrations</div>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openAISettingsModal();">
-            <span><i class="fa fa-microchip" style="width:18px;opacity:0.75;"></i> Local / Cloud LLM Settings…</span>
-            <span class="hig-kbd">⌘,</span>
+            <span><i class="fa fa-microchip" style="width:18px;opacity:0.75;"></i> LLM Connection Settings…</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openCasePopup();">
             <span><i class="fa fa-shield-alt" style="width:18px;opacity:0.75;"></i> MISP &amp; VirusTotal Keys…</span>
-            <span></span>
         </button>
 
         <div class="hig-menu-divider"></div>
-        <div class="popover-section-title">Interface &amp; Preferences</div>
+        <div class="popover-section-title">Preferences</div>
 
         <div class="prefs-row" onclick="toggleHintsEnabled()">
             <div>
-                <div class="prefs-row-title">Hover Tooltips (Hints)</div>
+                <div class="prefs-row-title">Hover Tooltips</div>
                 <div class="prefs-row-sub">Explain DFIR columns on hover</div>
             </div>
             <span id="btn-hints-toggle" class="hig-pill hig-pill-blue">On</span>
@@ -145,10 +147,10 @@
 
         <div class="prefs-row" onclick="toggleMasterDirectEdit()">
             <div>
-                <div class="prefs-row-title">Direct Master Editing</div>
-                <div class="prefs-row-sub">Bypass staging when on Master tab</div>
+                <div class="prefs-row-title">Master Tab Editing</div>
+                <div class="prefs-row-sub">Lock Master during team review</div>
             </div>
-            <span id="prefs-master-edit-pill" class="hig-pill hig-pill-neutral">Locked</span>
+            <span id="prefs-master-edit-pill" class="hig-pill hig-pill-green">Editable</span>
         </div>
 
         <div class="prefs-row" style="cursor:default;">
@@ -160,30 +162,13 @@
         </div>
 
         <div class="hig-menu-divider"></div>
-        <button class="hig-menu-item" onclick="closeAllPopovers(); selectModule('help_guide');">
-            <span><i class="fa fa-book-open" style="width:18px;opacity:0.75;"></i> Help &amp; Playbook (עזרה)</span>
-            <span class="hig-kbd">F1</span>
-        </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openAboutPopup();">
             <span><i class="fa fa-info-circle" style="width:18px;opacity:0.75;"></i> About Aurora IR</span>
-            <span></span>
         </button>
     </div>
 
     <!-- Global Search Spotlight Results -->
     <div id="global-search-results"></div>
-
-    <!-- Row 2: Clean Safari-Style Workspace Strip & Compact Segmented Filter -->
-    <div id="aurora-workspace-bar">
-        <div id="analyst-tabs-container" class="analyst-tabs-scroll"></div>
-
-        <div id="workspace-filter-group" class="hig-segmented" style="padding:2px;">
-            <button class="hig-seg-btn filter-pill active" data-filter="all" style="height:22px;font-size:11.5px;" onclick="applyWorkspaceFilterPill('all')">All</button>
-            <button class="hig-seg-btn filter-pill" data-filter="draft" style="height:22px;font-size:11.5px;" onclick="applyWorkspaceFilterPill('draft')">Drafts</button>
-            <button class="hig-seg-btn filter-pill" data-filter="merged" style="height:22px;font-size:11.5px;" onclick="applyWorkspaceFilterPill('merged')">Merged</button>
-            <button class="hig-seg-btn filter-pill" data-filter="followup" style="height:22px;font-size:11.5px;" onclick="applyWorkspaceFilterPill('followup')">★ Follow-up</button>
-        </div>
-    </div>
 
     <!-- Main Body: Collapsible Apple Sidebar + Workspace Canvas -->
     <div id="aurora-body">
@@ -261,13 +246,8 @@
             <div class="sidebar-section">
                 <div class="sidebar-section-label">Documentation</div>
                 <button class="sidebar-item" data-module="help_guide" onclick="selectModule('help_guide')">
-                    <span class="sidebar-item-left"><i class="fa fa-book-open sidebar-item-icon"></i><span>Help &amp; Playbook • עזרה</span></span>
-                    <span class="hig-pill hig-pill-blue" style="font-size:10px;padding:1px 6px;">HE/EN</span>
+                    <span class="sidebar-item-left"><i class="fa fa-book-open sidebar-item-icon"></i><span>Help &amp; Playbook</span></span>
                 </button>
-            </div>
-
-            <div class="sidebar-footer">
-                <div id="sidebar-workspace-summary" class="sidebar-mode-card"></div>
             </div>
         </aside>
 
@@ -480,9 +460,7 @@
         $().w2grid(config.grd_add_misp);
         $().w2grid(config.grd_import_mapping);
         $().w2layout(config.popup_layout);
-        $().w2layout(config.webdav_popup_layout);
         $().w2form(config.case_form);
-        $().w2form(config.webdav_form);
 
         // Wire controllers, tooltips, AI config & multiplayer workspace state
         registerComponents();

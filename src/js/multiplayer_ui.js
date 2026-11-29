@@ -54,8 +54,8 @@
     window.syncPrefsPopoverUI = function () {
         var mPill = document.getElementById('prefs-master-edit-pill');
         if (mPill) {
-            mPill.textContent = master_direct_edit ? 'Unlocked' : 'Locked';
-            mPill.className = 'hig-pill ' + (master_direct_edit ? 'hig-pill-amber' : 'hig-pill-neutral');
+            mPill.textContent = master_direct_edit ? 'Editable' : 'Locked';
+            mPill.className = 'hig-pill ' + (master_direct_edit ? 'hig-pill-green' : 'hig-pill-neutral');
         }
         var heBtn = document.getElementById('pref-lang-he');
         var enBtn = document.getElementById('pref-lang-en');
@@ -65,10 +65,9 @@
     };
 
     /**
-     * Refresh minimalist top toolbar, Analyst Workspace tabs, and sidebar record counters
+     * Refresh single unified top toolbar, inline Analyst Workspace tabs, and non-zero sidebar badges
      */
     window.updateMultiplayerChrome = function () {
-        // 1. Compact Case Title & File Menu Subtitle
         var cid = (master_case_data && master_case_data.case_id) || 'Untitled Case';
         var caseLabelEl = document.getElementById('case-pill-label');
         if (caseLabelEl) {
@@ -78,59 +77,57 @@
         if (subEl) {
             subEl.textContent = currentfile
                 ? (cid + ' • ' + require('path').basename(currentfile))
-                : (cid + ' • Unsaved Buffer');
+                : (cid + ' • Unsaved Case');
         }
 
-        // 2. Minimalist Safari-Style Workspace Tabs (`[Master 🔒]` | `[● Dana 3]` | `[+ Analyst]`)
+        // Collect all known analysts
+        var seen = {};
+        var allAnalysts = [];
+        var mAnalysts = (master_case_data && master_case_data.analysts) || [];
+        for (var i = 0; i < mAnalysts.length; i++) {
+            if (mAnalysts[i] && mAnalysts[i].id && !seen[mAnalysts[i].id]) {
+                seen[mAnalysts[i].id] = true;
+                allAnalysts.push(mAnalysts[i]);
+            }
+        }
+        var sKeys = Object.keys(analyst_shards || {});
+        for (var k = 0; k < sKeys.length; k++) {
+            var sh = analyst_shards[sKeys[k]];
+            if (sh && sh.analyst && sh.analyst.id && !seen[sh.analyst.id]) {
+                seen[sh.analyst.id] = true;
+                allAnalysts.push(sh.analyst);
+            }
+        }
+
+        // Render compact inline Workspace Tabs inside the single top bar
         var tabsEl = document.getElementById('analyst-tabs-container');
         if (tabsEl) {
             var html = '';
-            var isMasterActive = active_workspace_id === 'master';
-            var lockIcon = master_direct_edit
-                ? '<i class="fa fa-lock-open" style="font-size:10px;color:var(--accent-amber);" title="Master Unlocked — Click to Lock" onclick="event.stopPropagation(); toggleMasterDirectEdit();"></i>'
-                : '<i class="fa fa-lock" style="font-size:10px;color:var(--text-tertiary);" title="Safe Reference Mode — Click to Unlock Direct Edit" onclick="event.stopPropagation(); toggleMasterDirectEdit();"></i>';
-
-            html += '<button class="workspace-tab ' + (isMasterActive ? 'active' : '') + '" data-tooltip-key="tab_master" onclick="switchWorkspaceTab(\'master\')">' +
-                '<span class="workspace-tab-dot" style="background:#007AFF"></span>' +
-                '<span>Master</span>' +
-                lockIcon +
-                '</button>';
-
-            var seen = {};
-            var allAnalysts = [];
-            var mAnalysts = (master_case_data && master_case_data.analysts) || [];
-            for (var i = 0; i < mAnalysts.length; i++) {
-                if (mAnalysts[i] && mAnalysts[i].id && !seen[mAnalysts[i].id]) {
-                    seen[mAnalysts[i].id] = true;
-                    allAnalysts.push(mAnalysts[i]);
-                }
-            }
-            var sKeys = Object.keys(analyst_shards || {});
-            for (var k = 0; k < sKeys.length; k++) {
-                var sh = analyst_shards[sKeys[k]];
-                if (sh && sh.analyst && sh.analyst.id && !seen[sh.analyst.id]) {
-                    seen[sh.analyst.id] = true;
-                    allAnalysts.push(sh.analyst);
-                }
-            }
-
-            for (var a = 0; a < allAnalysts.length; a++) {
-                var prof = allAnalysts[a];
-                var shard = analyst_shards[prof.id];
-                var draftCount = shard ? persistenceEngine.countStagedChanges(shard) : 0;
-                var isActive = active_workspace_id === prof.id;
-                html += '<button class="workspace-tab ' + (isActive ? 'active' : '') + '" data-tooltip-key="tab_analyst" onclick="switchWorkspaceTab(\'' + esc(prof.id) + '\')">' +
-                    '<span class="workspace-tab-dot" style="background:' + esc(prof.color || '#34C759') + '"></span>' +
-                    '<span>' + esc(prof.name) + '</span>' +
-                    (draftCount > 0 ? '<span class="workspace-tab-count">' + draftCount + '</span>' : '') +
+            if (allAnalysts.length > 0) {
+                var isMasterActive = active_workspace_id === 'master';
+                var lockMark = !master_direct_edit ? '<i class="fa fa-lock" style="font-size:9.5px;opacity:0.55;"></i>' : '';
+                html += '<button class="workspace-tab ' + (isMasterActive ? 'active' : '') + '" data-tooltip-key="tab_master" onclick="switchWorkspaceTab(\'master\')">' +
+                    '<span>Master</span>' + lockMark +
                     '</button>';
+
+                for (var a = 0; a < allAnalysts.length; a++) {
+                    var prof = allAnalysts[a];
+                    var shard = analyst_shards[prof.id];
+                    var draftCount = shard ? persistenceEngine.countStagedChanges(shard) : 0;
+                    var isActive = active_workspace_id === prof.id;
+                    html += '<button class="workspace-tab ' + (isActive ? 'active' : '') + '" data-tooltip-key="tab_analyst" onclick="switchWorkspaceTab(\'' + esc(prof.id) + '\')">' +
+                        '<span class="workspace-tab-dot" style="background:' + esc(prof.color || '#34C759') + '"></span>' +
+                        '<span>' + esc(prof.name) + '</span>' +
+                        (draftCount > 0 ? '<span class="workspace-tab-count">' + draftCount + '</span>' : '') +
+                        '</button>';
+                }
             }
 
             html += '<button class="workspace-add-btn" id="btn-add-analyst" data-tooltip-key="btn_add_analyst" onclick="openAddAnalystModal()">+ Analyst</button>';
             tabsEl.innerHTML = html;
         }
 
-        // 3. Smart Contextual Merge Button (calm neutral when 0, vibrant Apple Blue when changes exist)
+        // Only display Merge & Drafts Filter when analysts actually exist
         var activeDraftCount = 0;
         if (active_workspace_id !== 'master' && analyst_shards[active_workspace_id]) {
             activeDraftCount = persistenceEngine.countStagedChanges(analyst_shards[active_workspace_id]);
@@ -140,9 +137,11 @@
                 activeDraftCount += persistenceEngine.countStagedChanges(analyst_shards[ids[x]]);
             }
         }
+
         var mergeBtn = document.getElementById('btn-merge-work');
         var mergeBadge = document.getElementById('merge-count-badge');
         if (mergeBtn) {
+            mergeBtn.style.display = allAnalysts.length > 0 ? 'inline-flex' : 'none';
             mergeBtn.classList.toggle('hig-btn-primary', activeDraftCount > 0);
         }
         if (mergeBadge) {
@@ -150,9 +149,16 @@
             mergeBadge.textContent = String(activeDraftCount);
         }
 
+        var draftFilterBtn = document.getElementById('btn-draft-filter');
+        if (draftFilterBtn) {
+            var showDraftToggle = active_workspace_id !== 'master' && activeDraftCount > 0;
+            draftFilterBtn.style.display = showDraftToggle ? 'inline-flex' : 'none';
+            draftFilterBtn.classList.toggle('hig-btn-tinted', active_filter_mode === 'draft');
+        }
+
         syncPrefsPopoverUI();
 
-        // 5. Update Sidebar Counts & Mode Footer
+        // Update Sidebar Counts — ONLY display badge when count > 0 (zero clutter on empty tabs!)
         var countMap = {
             timeline: (case_data.timeline || []).length,
             investigated_systems: (case_data.investigated_systems || []).length,
@@ -170,20 +176,10 @@
         var cKeys = Object.keys(countMap);
         for (var ci = 0; ci < cKeys.length; ci++) {
             var badge = document.getElementById('sb-count-' + cKeys[ci]);
-            if (badge) badge.textContent = String(countMap[cKeys[ci]]);
-        }
-
-        var footerMode = document.getElementById('sidebar-workspace-summary');
-        if (footerMode) {
-            if (active_workspace_id === 'master') {
-                footerMode.innerHTML =
-                    '<div class="sidebar-mode-title"><span>Master Case</span><span class="hig-pill hig-pill-green">WAL Ready</span></div>' +
-                    '<div>Conflict-free multi-analyst sync active. Zero file locks.</div>';
-            } else {
-                var ap = getActiveAnalystProfile();
-                footerMode.innerHTML =
-                    '<div class="sidebar-mode-title"><span>' + esc(ap.name) + '</span><span class="hig-pill hig-pill-amber">Workspace</span></div>' +
-                    '<div>Isolated delta shard (' + esc(ap.callsign) + '). Edits never block peers.</div>';
+            if (badge) {
+                var val = countMap[cKeys[ci]];
+                badge.textContent = String(val);
+                badge.style.display = val > 0 ? 'inline-block' : 'none';
             }
         }
     };

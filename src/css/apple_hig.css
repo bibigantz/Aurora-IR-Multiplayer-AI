@@ -414,9 +414,9 @@ html, body {
 }
 
 .topbar-search-input {
-    width: 280px;
+    width: 240px;
     height: 29px;
-    padding: 0 46px 0 30px;
+    padding: 0 12px 0 30px;
     border-radius: 8px;
     border: 1px solid rgba(0, 0, 0, 0.06);
     background: rgba(118, 118, 128, 0.09);
@@ -428,7 +428,7 @@ html, body {
 }
 
 .topbar-search-input:focus {
-    width: 360px;
+    width: 320px;
     background: var(--bg-elevated);
     border-color: var(--accent-blue);
     box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
@@ -789,6 +789,7 @@ html, body {
     padding: 1px 6px;
     border-radius: var(--radius-pill);
     background: rgba(0, 0, 0, 0.04);
+    display: none;
 }
 
 .sidebar-item.active .sidebar-item-count {

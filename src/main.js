@@ -58,10 +58,12 @@ function createWindow() {
         height: 940,
         minWidth: 1120,
         minHeight: 700,
+        autoHideMenuBar: true,
         backgroundColor: '#F5F5F7',
         title: 'Aurora Incident Response',
         icon: path.join(__dirname, 'icon/aurora.ico')
     })
+    win.setMenuBarVisibility(false)
 
     win.loadFile('index.html')
 
