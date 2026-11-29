@@ -17,22 +17,18 @@ function selectModule(moduleId) {
         sbItems[i].classList.toggle('active', sbItems[i].getAttribute('data-module') === moduleId);
     }
 
-    // Highlight top segmented view switcher
-    var segBtns = document.querySelectorAll('#aurora-view-segments .hig-seg-btn');
-    for (var s = 0; s < segBtns.length; s++) {
-        var segTarget = segBtns[s].getAttribute('data-seg');
-        var isSegMatch =
-            (segTarget === 'grid' && ['vis_timeline', 'lateral', 'activity', 'help_guide'].indexOf(moduleId) === -1) ||
-            (segTarget === moduleId);
-        segBtns[s].classList.toggle('active', isSegMatch);
-    }
+    // Highlight Help button & show/hide filter pills contextually
+    var helpBtn = document.getElementById('btn-help-top');
+    if (helpBtn) helpBtn.classList.toggle('active', moduleId === 'help_guide');
+
+    var filterGroup = document.getElementById('workspace-filter-group');
+    var isGridView = ['vis_timeline', 'lateral', 'activity', 'help_guide'].indexOf(moduleId) === -1;
+    if (filterGroup) filterGroup.style.display = isGridView ? 'inline-flex' : 'none';
 
     var mainEl = document.getElementById('main');
     var customHost = document.getElementById('custom-view-host');
-    var bannerEl = document.getElementById('workspace-banner');
 
     if (moduleId === 'help_guide') {
-        if (bannerEl) bannerEl.style.display = 'none';
         if (mainEl) mainEl.style.display = 'none';
         if (customHost) {
             customHost.style.display = 'block';
@@ -44,7 +40,6 @@ function selectModule(moduleId) {
         return;
     }
 
-    if (bannerEl) bannerEl.style.display = 'flex';
     if (customHost) customHost.style.display = 'none';
     if (mainEl) mainEl.style.display = 'block';
 
@@ -462,16 +457,14 @@ registerComponents = function () {
         } else if (e.key === 'Escape') {
             var pop = document.getElementById('global-search-results');
             if (pop) pop.classList.remove('open');
-            var fileMenu = document.getElementById('aurora-file-menu');
-            if (fileMenu) fileMenu.classList.remove('open');
+            if (typeof closeAllPopovers === 'function') closeAllPopovers();
         }
     });
 
     document.addEventListener('click', function (e) {
-        var fileMenu = document.getElementById('aurora-file-menu');
-        var fileBtn = document.getElementById('btn-file-menu');
-        if (fileMenu && fileMenu.classList.contains('open') && !fileMenu.contains(e.target) && (!fileBtn || !fileBtn.contains(e.target))) {
-            fileMenu.classList.remove('open');
+        var inMenu = e.target.closest && (e.target.closest('.hig-dropdown-menu') || e.target.closest('#btn-file-menu') || e.target.closest('#btn-prefs-menu'));
+        if (!inMenu && typeof closeAllPopovers === 'function') {
+            closeAllPopovers();
         }
         var searchPop = document.getElementById('global-search-results');
         var searchInput = document.getElementById('global-search-input');

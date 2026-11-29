@@ -106,13 +106,12 @@ html, body {
 }
 
 #aurora-topbar {
-    height: 52px;
-    min-height: 52px;
-    display: flex;
+    height: 46px;
+    min-height: 46px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    gap: 12px;
+    padding: 0 14px;
     background: var(--bg-toolbar-glass);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
@@ -121,26 +120,107 @@ html, body {
     user-select: none;
 }
 
+.topbar-left {
+    justify-self: start;
+}
+
+.topbar-center {
+    justify-self: center;
+}
+
+.topbar-right {
+    justify-self: end;
+}
+
 .topbar-group {
     display: flex;
     align-items: center;
-    gap: 8px;
 }
 
-.topbar-brand {
-    display: flex;
+.hig-icon-btn {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 14px;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 13.5px;
-    letter-spacing: -0.01em;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+    outline: none;
+}
+
+.hig-icon-btn:hover,
+.hig-icon-btn.active {
+    background: rgba(0, 0, 0, 0.06);
     color: var(--text-primary);
-    padding-right: 4px;
+}
+
+.prefs-corner-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    border: 1px solid #fff;
+}
+
+.prefs-corner-dot.warning {
+    background: var(--accent-amber);
+}
+
+.topbar-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(0, 0, 0, 0.09);
+    margin: 0 4px;
+}
+
+.case-title-trigger {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px 0 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: background var(--transition-fast), border-color var(--transition-fast);
+    outline: none;
+}
+
+.case-title-trigger:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.case-title-text {
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    margin: 0 7px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.case-title-caret {
+    font-size: 9.5px;
+    color: var(--text-tertiary);
+    margin-left: 6px;
 }
 
 .topbar-brand-mark {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     background: linear-gradient(145deg, #007AFF 0%, #5856D6 100%);
     color: #fff;
@@ -148,7 +228,8 @@ html, body {
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 12px;
+    font-size: 11.5px;
+    flex-shrink: 0;
 }
 
 /* Buttons & Controls */
@@ -333,11 +414,11 @@ html, body {
 }
 
 .topbar-search-input {
-    width: 215px;
-    height: 28px;
-    padding: 0 46px 0 28px;
-    border-radius: var(--radius-sm);
-    border: var(--border-hairline);
+    width: 280px;
+    height: 29px;
+    padding: 0 46px 0 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
     background: rgba(118, 118, 128, 0.09);
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -347,7 +428,7 @@ html, body {
 }
 
 .topbar-search-input:focus {
-    width: 280px;
+    width: 360px;
     background: var(--bg-elevated);
     border-color: var(--accent-blue);
     box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
@@ -367,14 +448,14 @@ html, body {
     pointer-events: none;
 }
 
-/* File Menu Popover */
+/* File & Control Center Popovers */
 .hig-dropdown-menu {
     position: fixed;
-    top: 46px;
-    left: 52px;
-    min-width: 230px;
+    top: 44px;
+    left: 48px;
+    min-width: 236px;
     padding: 6px;
-    background: rgba(251, 251, 253, 0.96);
+    background: rgba(251, 251, 253, 0.97);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
     border: var(--border-hairline);
@@ -382,6 +463,51 @@ html, body {
     box-shadow: var(--shadow-popover);
     z-index: 2500;
     display: none;
+}
+
+.hig-dropdown-menu.prefs-popover {
+    left: auto;
+    right: 14px;
+    width: 286px;
+    padding: 8px;
+}
+
+.popover-meta-header {
+    padding: 6px 10px 4px;
+}
+
+.popover-section-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary);
+    padding: 4px 10px 4px;
+}
+
+.prefs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.prefs-row:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.prefs-row-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.prefs-row-sub {
+    font-size: 11px;
+    color: var(--text-tertiary);
 }
 
 .hig-dropdown-menu.open {
@@ -428,14 +554,13 @@ html, body {
    ========================================================================== */
 
 #aurora-workspace-bar {
-    height: 40px;
-    min-height: 40px;
+    height: 36px;
+    min-height: 36px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px;
-    gap: 12px;
-    background: var(--bg-sidebar);
+    padding: 0 14px;
+    background: #F7F7FA;
     border-bottom: var(--border-hairline);
     z-index: 30;
     user-select: none;
@@ -701,23 +826,10 @@ html, body {
     min-width: 0;
     height: 100%;
     position: relative;
-    padding: 12px 16px 14px;
+    padding: 10px 12px 12px;
     background: var(--bg-window);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-}
-
-#workspace-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 14px;
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    border: var(--border-hairline);
-    font-size: 12.5px;
-    gap: 12px;
 }
 
 #grid-card-shell {

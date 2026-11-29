@@ -201,14 +201,14 @@
         sendIpcAsync('aurora:ai:testConnection', [cfg], function (res) {
             var dot = document.getElementById('ai-status-dot');
             if (res && res.ok) {
-                if (dot) { dot.className = 'status-dot'; }
+                if (dot) { dot.classList.remove('warning'); }
                 var sel = document.getElementById('ai-model-datalist');
                 if (sel && Array.isArray(res.models) && res.models.length > 0) {
                     sel.innerHTML = res.models.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
                 }
                 statusEl.innerHTML = '<span class="hig-pill hig-pill-green">✓ Connected • ' + res.latencyMs + ' ms</span> <span style="color:var(--text-secondary);margin-left:6px;">' + (res.models && res.models.length ? ('Available: ' + esc(res.models.slice(0, 4).join(', '))) : 'Endpoint responded HTTP 200') + '</span>';
             } else {
-                if (dot) { dot.className = 'status-dot warning'; }
+                if (dot) { dot.classList.add('warning'); }
                 statusEl.innerHTML = '<span class="hig-pill hig-pill-amber">⚠ Offline / Unreachable</span> <span style="color:var(--text-secondary);margin-left:6px;">' + esc((res && res.error) || 'Connection refused') + ' (Offline Heuristic Parser remains available)</span>';
             }
         });

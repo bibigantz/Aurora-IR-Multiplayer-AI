@@ -269,7 +269,8 @@
     function updateHintsButtonUI() {
         var btn = document.getElementById('btn-hints-toggle');
         if (!btn) return;
-        btn.innerHTML = '<span style="color:' + (_hintsEnabled ? 'var(--accent-blue)' : 'var(--text-tertiary)') + ';">●</span> Hints: ' + (_hintsEnabled ? 'On' : 'Off');
+        btn.textContent = _hintsEnabled ? 'On' : 'Off';
+        btn.className = 'hig-pill ' + (_hintsEnabled ? 'hig-pill-blue' : 'hig-pill-neutral');
     }
 
     window.toggleHintsEnabled = function () {

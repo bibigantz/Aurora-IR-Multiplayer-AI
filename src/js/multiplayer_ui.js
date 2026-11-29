@@ -34,30 +34,68 @@
         }, 3200);
     };
 
+    window.closeAllPopovers = function () {
+        var menus = document.querySelectorAll('.hig-dropdown-menu');
+        for (var i = 0; i < menus.length; i++) menus[i].classList.remove('open');
+    };
+
+    window.toggleTopPopover = function (menuId, ev) {
+        if (ev) ev.stopPropagation();
+        var target = document.getElementById(menuId);
+        if (!target) return;
+        var wasOpen = target.classList.contains('open');
+        closeAllPopovers();
+        if (!wasOpen) {
+            if (typeof syncPrefsPopoverUI === 'function') syncPrefsPopoverUI();
+            target.classList.add('open');
+        }
+    };
+
+    window.syncPrefsPopoverUI = function () {
+        var mPill = document.getElementById('prefs-master-edit-pill');
+        if (mPill) {
+            mPill.textContent = master_direct_edit ? 'Unlocked' : 'Locked';
+            mPill.className = 'hig-pill ' + (master_direct_edit ? 'hig-pill-amber' : 'hig-pill-neutral');
+        }
+        var heBtn = document.getElementById('pref-lang-he');
+        var enBtn = document.getElementById('pref-lang-en');
+        var isHe = window.auroraDocLang !== 'en';
+        if (heBtn) heBtn.classList.toggle('active', isHe);
+        if (enBtn) enBtn.classList.toggle('active', !isHe);
+    };
+
     /**
-     * Refresh top toolbar badges, Analyst Workspace tabs, sidebar record counters, and workspace banner
+     * Refresh minimalist top toolbar, Analyst Workspace tabs, and sidebar record counters
      */
     window.updateMultiplayerChrome = function () {
-        // 1. Case & WAL pill
+        // 1. Compact Case Title & File Menu Subtitle
+        var cid = (master_case_data && master_case_data.case_id) || 'Untitled Case';
         var caseLabelEl = document.getElementById('case-pill-label');
         if (caseLabelEl) {
-            var cid = (master_case_data && master_case_data.case_id) || 'Untitled Case';
-            var filePart = currentfile ? (' • ' + require('path').basename(currentfile)) : ' • Unsaved Buffer';
-            caseLabelEl.textContent = cid + filePart + ' • WAL Non-Locking';
+            caseLabelEl.textContent = cid;
+        }
+        var subEl = document.getElementById('file-menu-case-subtitle');
+        if (subEl) {
+            subEl.textContent = currentfile
+                ? (cid + ' • ' + require('path').basename(currentfile))
+                : (cid + ' • Unsaved Buffer');
         }
 
-        // 2. Render Workspace Tabs (`[Master Case]` | `[Analyst: Dana]` | `[+ Add Analyst]`)
+        // 2. Minimalist Safari-Style Workspace Tabs (`[Master 🔒]` | `[● Dana 3]` | `[+ Analyst]`)
         var tabsEl = document.getElementById('analyst-tabs-container');
         if (tabsEl) {
             var html = '';
             var isMasterActive = active_workspace_id === 'master';
+            var lockIcon = master_direct_edit
+                ? '<i class="fa fa-lock-open" style="font-size:10px;color:var(--accent-amber);" title="Master Unlocked — Click to Lock" onclick="event.stopPropagation(); toggleMasterDirectEdit();"></i>'
+                : '<i class="fa fa-lock" style="font-size:10px;color:var(--text-tertiary);" title="Safe Reference Mode — Click to Unlock Direct Edit" onclick="event.stopPropagation(); toggleMasterDirectEdit();"></i>';
+
             html += '<button class="workspace-tab ' + (isMasterActive ? 'active' : '') + '" data-tooltip-key="tab_master" onclick="switchWorkspaceTab(\'master\')">' +
                 '<span class="workspace-tab-dot" style="background:#007AFF"></span>' +
-                '<span>Master Case</span>' +
-                '<span class="workspace-tab-count zero">' + (master_direct_edit ? 'Unlocked' : 'Ref') + '</span>' +
+                '<span>Master</span>' +
+                lockIcon +
                 '</button>';
 
-            // Collect all known analysts from master_case_data + analyst_shards
             var seen = {};
             var allAnalysts = [];
             var mAnalysts = (master_case_data && master_case_data.analysts) || [];
@@ -83,64 +121,36 @@
                 var isActive = active_workspace_id === prof.id;
                 html += '<button class="workspace-tab ' + (isActive ? 'active' : '') + '" data-tooltip-key="tab_analyst" onclick="switchWorkspaceTab(\'' + esc(prof.id) + '\')">' +
                     '<span class="workspace-tab-dot" style="background:' + esc(prof.color || '#34C759') + '"></span>' +
-                    '<span>Analyst: ' + esc(prof.name) + '</span>' +
-                    '<span class="workspace-tab-count ' + (draftCount === 0 ? 'zero' : '') + '">' + draftCount + '</span>' +
+                    '<span>' + esc(prof.name) + '</span>' +
+                    (draftCount > 0 ? '<span class="workspace-tab-count">' + draftCount + '</span>' : '') +
                     '</button>';
             }
 
-            html += '<button class="workspace-add-btn" id="btn-add-analyst" data-tooltip-key="btn_add_analyst" onclick="openAddAnalystModal()">+ Add Analyst</button>';
+            html += '<button class="workspace-add-btn" id="btn-add-analyst" data-tooltip-key="btn_add_analyst" onclick="openAddAnalystModal()">+ Analyst</button>';
             tabsEl.innerHTML = html;
         }
 
-        // 3. Update Merge Work button counter
+        // 3. Smart Contextual Merge Button (calm neutral when 0, vibrant Apple Blue when changes exist)
         var activeDraftCount = 0;
         if (active_workspace_id !== 'master' && analyst_shards[active_workspace_id]) {
             activeDraftCount = persistenceEngine.countStagedChanges(analyst_shards[active_workspace_id]);
         } else {
-            // Sum unmerged across all analyst tabs when viewing Master
             var ids = Object.keys(analyst_shards || {});
             for (var x = 0; x < ids.length; x++) {
                 activeDraftCount += persistenceEngine.countStagedChanges(analyst_shards[ids[x]]);
             }
         }
+        var mergeBtn = document.getElementById('btn-merge-work');
         var mergeBadge = document.getElementById('merge-count-badge');
+        if (mergeBtn) {
+            mergeBtn.classList.toggle('hig-btn-primary', activeDraftCount > 0);
+        }
         if (mergeBadge) {
+            mergeBadge.style.display = activeDraftCount > 0 ? 'inline-flex' : 'none';
             mergeBadge.textContent = String(activeDraftCount);
         }
 
-        // 4. Update Workspace Banner
-        var bannerEl = document.getElementById('workspace-banner');
-        if (bannerEl) {
-            if (active_workspace_id === 'master') {
-                bannerEl.innerHTML =
-                    '<div style="display:flex;align-items:center;gap:10px;">' +
-                    '  <span class="hig-pill hig-pill-blue">Master Case Feed</span>' +
-                    '  <span style="color:var(--text-secondary);">' +
-                    (master_direct_edit
-                        ? 'Direct Master Editing is <strong>Enabled</strong>. Changes commit directly to the shared case.'
-                        : 'Read-Only Reference Mode — Create or switch to a personal <strong>Analyst Tab</strong> above to stage findings conflict-free.') +
-                    '  </span>' +
-                    '</div>' +
-                    '<div style="display:flex;align-items:center;gap:8px;">' +
-                    '  <button class="hig-btn" style="height:26px;font-size:11.5px;" onclick="toggleMasterDirectEdit()">' +
-                    (master_direct_edit ? 'Lock Master (Safe Reference)' : 'Enable Direct Master Edit') +
-                    '  </button>' +
-                    '  <button class="hig-btn hig-btn-tinted" style="height:26px;font-size:11.5px;" onclick="openAddAnalystModal()">+ Start Analyst Workspace</button>' +
-                    '</div>';
-            } else {
-                var p = getActiveAnalystProfile();
-                var unmerged = analyst_shards[active_workspace_id] ? persistenceEngine.countStagedChanges(analyst_shards[active_workspace_id]) : 0;
-                bannerEl.innerHTML =
-                    '<div style="display:flex;align-items:center;gap:10px;">' +
-                    '  <span class="analyst-chip" style="padding:2px 10px;"><span class="analyst-chip-dot" style="background:' + esc(p.color) + '"></span>' + esc(p.name) + ' (' + esc(p.callsign) + ')</span>' +
-                    '  <span style="color:var(--text-secondary);">Personal Non-Locking Workspace • Master records visible for reference • <strong>' + unmerged + '</strong> staged change(s) ready to merge.</span>' +
-                    '</div>' +
-                    '<div style="display:flex;align-items:center;gap:8px;">' +
-                    '  <button class="hig-btn" style="height:26px;font-size:11.5px;" onclick="openPastePayloadModal()">Paste Payload</button>' +
-                    '  <button class="hig-btn hig-btn-primary" style="height:26px;font-size:11.5px;" onclick="openMergeReviewModal()">Merge Work (' + unmerged + ')</button>' +
-                    '</div>';
-            }
-        }
+        syncPrefsPopoverUI();
 
         // 5. Update Sidebar Counts & Mode Footer
         var countMap = {
