@@ -36,6 +36,7 @@
     <script src="js/multiplayer_ui.js"></script>
     <script src="js/ai_extractor_ui.js"></script>
     <script src="js/row_attachments.js"></script>
+    <script src="js/undo_history.js"></script>
     <script src="js/tooltips.js"></script>
     <script src="js/help_guide.js"></script>
 </head>
@@ -93,6 +94,13 @@
             </button>
 
             <div class="topbar-divider"></div>
+
+            <button id="btn-undo-top" class="hig-icon-btn" onclick="auroraUndo()" title="Undo (Ctrl+Z)" aria-label="Undo" disabled style="opacity:0.38;">
+                <i class="fa fa-undo"></i>
+            </button>
+            <button id="btn-redo-top" class="hig-icon-btn" onclick="auroraRedo()" title="Redo (Ctrl+Y)" aria-label="Redo" disabled style="opacity:0.38;">
+                <i class="fa fa-redo"></i>
+            </button>
 
             <button id="btn-prefs-menu" class="hig-icon-btn" data-tooltip-key="btn_ai_settings" onclick="toggleTopPopover('aurora-prefs-menu', event)" aria-label="Settings & Controls">
                 <i class="fa fa-sliders-h"></i>

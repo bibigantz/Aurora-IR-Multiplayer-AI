@@ -177,6 +177,9 @@ function syncAllChanges() {
         if (typeof updateMultiplayerChrome === 'function') {
             updateMultiplayerChrome();
         }
+        if (typeof pushUndoSnapshotIfChanged === 'function') {
+            pushUndoSnapshotIfChanged();
+        }
         scheduleCrashRecoverySave();
     } finally {
         _isSyncingChanges = false;
@@ -308,6 +311,12 @@ function loadActiveWorkspaceIntoGrids() {
 
     if (typeof updateMultiplayerChrome === 'function') {
         updateMultiplayerChrome();
+    }
+    if (typeof pushUndoSnapshotIfChanged === 'function') {
+        pushUndoSnapshotIfChanged();
+    }
+    if (typeof updateUndoRedoButtons === 'function') {
+        updateUndoRedoButtons();
     }
     scheduleCrashRecoverySave();
 }
