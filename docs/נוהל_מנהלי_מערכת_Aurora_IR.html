@@ -226,14 +226,14 @@
             <span class="badge-role">נוהל ניהול ותשתית — מנהלי מערכת SecOps (SOP-ADM-AUR-03)</span>
             <button class="print-btn" onclick="window.print()">🖨 הדפס נוהל / שמור כ-PDF</button>
         </div>
-        <h1>נוהל ניהול, תצורה והובלת אירועים במערכת Aurora IR — מדריך למנהלי מערכת וראשי צוות IR</h1>
+        <h1>נוהל ניהול מערכת ותשתית SecOps במערכת Aurora IR</h1>
 <div class="table-wrap"><table class="sop-table"><thead><tr>
 <th>שדה</th>
 <th>פרטים</th>
 </tr></thead><tbody>
 <tr>
 <td><strong>שם המסמך</strong></td>
-<td>נוהל ניהול מערכת, ארכיטקטורה והתאמה ארגונית — Aurora Incident Response</td>
+<td>נוהל פריסה, תצורה, אבטחה והתאמה ארגונית — Aurora Incident Response</td>
 </tr>
 <tr>
 <td><strong>מזהה נוהל</strong></td>
@@ -241,20 +241,20 @@
 </tr>
 <tr>
 <td><strong>גרסת מערכת</strong></td>
-<td><code dir="ltr">Aurora IR v2.5 (RBAC Owner + Multiplayer + Local AI + 4 Themes)</code></td>
+<td><code dir="ltr">Aurora IR v2.5.0 (RBAC + Custom Roles + Local AI + 4 Themes)</code></td>
 </tr>
 <tr>
 <td><strong>קהל יעד</strong></td>
-<td>מנהלי מערכת (System / SecOps Admins) ומובילי תשתית אבטחת מידע <em>(להנחיות ניהול אירוע שוטף והרשאות בתיק ראו נוהל מנהל תיק <code dir="ltr">SOP-CASE-AUR-02</code>)</em></td>
+<td>מנהלי מערכת (System / SecOps Admins) ומובילי תשתית הגנת סייבר <em>(להנחיות ניהול תיק שוטף ראו <code dir="ltr">SOP-CASE-AUR-02</code>)</em></td>
 </tr>
 <tr>
 <td><strong>סיווג ותחולה</strong></td>
-<td>הנחיות התקנה, תצורת שיתוף קבצים, חיבור AI, אינטגרציות והתאמת תבניות ארגוניות</td>
+<td>התקנה, שיתוף קבצים ללא נעילה, תאימות AV/EDR, חיבור AI מקומי, MISP/VT וסטודיו התאמה אישית</td>
 </tr>
 </tbody></table></div>
 <hr class="sop-divider">
-<h2>1. ארכיטקטורת הפריסה והאחסון המשותף ללא נעילות (<code dir="ltr">WAL &amp; Delta Shards</code>)</h2>
-<p>מערכת <strong>Aurora IR</strong> תוכננה לעבודה בכונני רשת ארגוניים (SMB / NetApp / Windows File Share), תיקיות משותפות ומערכות סגורות (Air-Gapped) <strong>ללא צורך בהקמת שרת Backend ייעודי</strong>.</p>
+<h2>1. ארכיטקטורת הפריסה, אחסון משותף (<code dir="ltr">WAL &amp; Delta Shards</code>) ואבטחה</h2>
+<p>מערכת <strong>Aurora IR</strong> פועלת ישירות על גבי כונני רשת ארגוניים (SMB / NetApp / Windows File Share) וברשתות סגורות (Air-Gapped) <strong>ללא צורך בשרת Backend או במסד נתונים מרכזי</strong>.</p>
 
                 <div class="arch-diagram" dir="rtl">
                     <div class="arch-title">תרשים זרימת מידע ואחסון משותף ללא נעילה (SMB / WAL Architecture)</div>
@@ -272,191 +272,88 @@
                     </div>
                 </div>
                 
-<h3>מבנה התיקיות הנוצר אוטומטית סביב קובץ האירוע:</h3>
-<p>כאשר שומרים תיק בנתיב משותף (לדוגמה <code dir="ltr">S:\SOC_Cases\INC-2026-408\INC-2026-408.fox</code>), המערכת יוצרת אוטומטית:</p>
-<ul>
-<li><strong><code dir="ltr">INC-2026-408.fox</code></strong> (או <code dir="ltr">.sqlite</code> / <code dir="ltr">.db</code>): קובץ ה-Master המאוחד (נכתב באופן אטומי דרך קובץ <code dir="ltr">.wal</code> זמני ושינוי שם אטומי עם מנגנון Retry של עד <code dir="ltr">5000ms</code> למניעת שגיאות <code dir="ltr">EBUSY</code> ב-SMB).</li>
-<li><strong><code dir="ltr">INC-2026-408_case_data/analysts/&lt;analyst_id&gt;.json</code></strong>: קובץ דלתא עצמאי לכל בקר. כל בקר כותב אך ורק לקובץ שלו — ולכן אפס התנגשויות כתיבה ברמת מערכת הקבצים!</li>
-<li><strong><code dir="ltr">INC-2026-408_case_data/journal/audit.ndjson</code></strong>: יומן ביקורת רציף (<code dir="ltr">Append-Only</code>) המתעד חותמות זמן, מזהי <code dir="ltr">UUIDv7</code> ומיזוגים לצורכי פורנזיקה וביקורת.</li>
-<li><strong>שחזור מקריסה מקומית (<code dir="ltr">Crash Recovery</code>)</strong>: בנוסף לכונן הרשת, כל עמדה שומרת תמונת מצב מקומית אוטומטית בתיקיית <code dir="ltr">%APPDATA%\Aurora\aurora_session_recovery.json</code>.</li>
-</ul>
-<h3>דרישות הרשאות מומלצות בכונן הרשת ותאימות AV/EDR:</h3>
+<h3>הנחיות פריסה, הרשאות ותאימות אבטחה:</h3>
 <ol>
-<li>צרו תיקייה ייעודית לכל אירוע (למשל <code dir="ltr">\\soc-fs01\Cases\INC-2026-XXX\</code>).</li>
-<li>העניקו לקבוצת האבטחה של בקרי ה-SOC הרשאות <strong><code dir="ltr">Modify</code> (קריאה/כתיבה/שינוי שם)</strong> על תיקיית האירוע (נדרש עבור החלפת קובצי <code dir="ltr">.wal</code> אטומיים).</li>
-<li><strong>תאימות מלאה לסריקות AV/EDR</strong>: החל מגרסה <code dir="ltr">v2.4+</code>, כלל קובצי המקור (<code dir="ltr">ai_extractor_ui.js</code>, <code dir="ltr">virustotal.js</code>, <code dir="ltr">help_guide.js</code>, <code dir="ltr">tooltips.js</code>) נקיים לחלוטין מחתימות EICAR, פקודות PowerShell Download Cradle או כתובות Tor — ועוברים סריקות אנטי-וירוס ארגוניות ללא False Positives.</li>
-<li><strong>אבטחת <code dir="ltr">Case Owner PIN</code> (RBAC)</strong>: קוד ה-PIN של בעל התיק נשמר בתוך קובץ התיק כ-<strong>Salted SHA-256 Hash</strong> בלבד (לעולם לא בטקסט גלוי). בעת פתיחת תיק בעל בעלים בעמדה אחרת, המערכת ננעלת אוטומטית למצב <code dir="ltr">Admin Locked</code> עד להזנת ה-PIN של בעל התיק (ראו פירוט מלא ב-<code dir="ltr">SOP-CASE-AUR-02</code>).</li>
+<li><strong>הרשאות בכונן הרשת</strong>: צרו תיקייה ייעודית לכל אירוע (<code dir="ltr">\\soc-fs01\Cases\INC-2026-XXX\</code>) והעניקו לקבוצת בקרי ה-SOC הרשאת <strong><code dir="ltr">Modify</code></strong> (נדרש להחלפת קובצי <code dir="ltr">.wal</code> אטומיים עם Retry של <code dir="ltr">5000ms</code>).</li>
+<li><strong>שחזור מקריסה (<code dir="ltr">Crash Recovery</code>)</strong>: כל עמדה שומרת גיבוי התאוששות מקומי אוטומטי ב-<code dir="ltr">%APPDATA%\Aurora\aurora_session_recovery.json</code>.</li>
+<li><strong>אבטחת <code dir="ltr">Case Owner PIN</code> (RBAC)</strong>: קוד ה-PIN של בעל התיק נשמר בתוך ה-<code dir="ltr">.fox</code> כ-<strong>Salted SHA-256 Hash</strong> בלבד (לעולם לא בטקסט גלוי). בפתיחת תיק בעל בעלים בעמדה אחרת, המערכת ננעלת אוטומטית למצב <code dir="ltr">Admin Locked</code> ומציגה את חלון בחירת המשתמש (<code dir="ltr">Choose Your User Profile</code>).</li>
+<li><strong>תאימות מלאה לסריקות AV / YARA / EDR</strong>: החל מגרסה <code dir="ltr">v2.5.0</code>, כלל קובצי הקוד עברו סריקת ניקיון מלאה (<strong>0 ממצאים</strong>) — ללא חתימות EICAR, ללא פקודות PowerShell Download Cradle, ללא <code dir="ltr">comsvcs.dll</code> / <code dir="ltr">MiniDump</code>, ללא <code dir="ltr">eval()</code> / <code dir="ltr">child_process</code> וללא כתובות Tor חיות.</li>
 </ol>
 <hr class="sop-divider">
-<h2>2. פתיחת תיק אירוע חדש והפעלת תבניות Playbook (<code dir="ltr">IR Playbooks</code>)</h2>
-<p>עם פתיחת אירוע משמעותי, מנהל ה-SOC או ראש הצוות פותח את תיק האירוע ומגדיר את משימות החובה הראשוניות לצוות:</p>
+<h2>2. חיבור שרת מודל שפה מקומי / ארגוני (<code dir="ltr">Local &amp; Enterprise LLM</code>)</h2>
+<p>להפעלת כפתור <strong><code dir="ltr">AI Extract</code></strong> על גבי שרת AI פנים-ארגוני מבלי להוציא מידע מהארגון:</p>
 <ol>
-<li>לחצו בתפריט התיק השמאלי העליון על <strong><code dir="ltr">New Case &amp; Playbook…</code></strong> (<code dir="ltr">Ctrl+N</code>) או על כפתור <strong><code dir="ltr">Load Playbook / New Case</code></strong> במסך הראשי.</li>
-</ol>
-<figure class="sop-figure"><img src="images/sop_09_admin_new_case_playbooks.png" alt="פתיחת תיק אירוע חדש ובחירת תבנית Playbook"><figcaption>פתיחת תיק אירוע חדש ובחירת תבנית Playbook</figcaption></figure>
-<ol>
-<li><strong><code dir="ltr">①</code> מזהה התיק ויחידה עסקית</strong>: הזינו מזהה תקני (למשל <code dir="ltr">INC-2026-409</code>) ואת שם המערכת/הלקוח הפנימי.</li>
-<li><strong><code dir="ltr">②</code> בחירת תבנית תרחיש (<code dir="ltr">Playbook Template</code>)</strong>:</li>
-</ol>
-<ul>
-<li><strong>Ransomware &amp; Extortion</strong>: משימות בידוד, חסימת SMB, בדיקת איפוס <code dir="ltr">KRBTGT</code> ואיתור נקודת חדירה.</li>
-<li><strong>BEC / Cloud Account Takeover</strong>: בדיקת חוקי העברה בתיבת דוא״ל, ביטול אסימוני OAuth/MFA וניתוח התחברויות חריגות.</li>
-<li><strong>Phishing &amp; Malware Triage</strong>: ניתוח כותרות מייל, חילוץ קבצים מצורפים וחיפוש נמענים נוספים בארגון.</li>
-<li><strong>Insider / Data Exfiltration</strong>: בדיקת נפחי העלאה לענן, התקני USB והרשאות גישה למאגרים רגישים.</li>
-</ul>
-<ol>
-<li><strong><code dir="ltr">③</code> יצירה או הוספה לתיק קיים</strong>:</li>
-</ol>
-<ul>
-<li><strong><code dir="ltr">Create Fresh Case</code></strong>: פותח תיק חדש נקי עם כל משימות ה-Playbook בטבלת <code dir="ltr">Action Items</code>.</li>
-<li><strong><code dir="ltr">Add Playbook Tasks to Current Case</code></strong>: מוסיף את משימות התבנית שנבחרה לתוך תיק אירוע שכבר מתנהל (למשל כאשר אירוע פישינג מתפתח לאירוע כופרה!).</li>
-</ul>
-<ol>
-<li>שמרו מיד את התיק בכונן המשותף באמצעות <strong><code dir="ltr">Ctrl+S</code></strong>.</li>
-</ol>
-<hr class="sop-divider">
-<h2>3. בקרת איכות, נעילת Master ומיזוג עבודת האנליסטים (<code dir="ltr">Merge &amp; Conflict Resolution</code>)</h2>
-<p>למנהל האירוע שליטה מלאה על אופן העריכה של תיק ה-<code dir="ltr">Master</code>:</p>
-<h3>א. הגבלת עריכה ישירה על <code dir="ltr">Master</code> (מומלץ באירועים מרובי משתתפים)</h3>
-<ul>
-<li>לחצו על סמל ההגדרות <strong><code dir="ltr">⚙</code> (<code dir="ltr">Settings &amp; Controls</code>)</strong> בפינה הימנית העליונה.</li>
-<li>בטלו את הסימון מ-<strong><code dir="ltr">Allow Direct Master Edits</code></strong>.</li>
-<li>מרגע זה, לשונית ה-<code dir="ltr">Master</code> עוברת למצב <strong>קריאה בלבד (<code dir="ltr">Read-Only Reference</code>)</strong>, וכל בקר מחויב להזין נתונים בלשונית האנליסט שלו ולהגישם למיזוג מבוקר.</li>
-</ul>
-<h3>ב. ביצוע מיזוג ויישוב התנגשויות (<code dir="ltr">Merge Review</code>)</h3>
-<p>כאשר מופיע מונה כחול על כפתור <strong><code dir="ltr">Merge</code></strong> בסרגל העליון, משמעות הדבר שקיימים ממצאי טיוטה הממתינים לאישור:</p>
-<figure class="sop-figure"><img src="images/sop_10_admin_merge_conflicts.png" alt="חלון בקרת מיזוג ממצאים ויישוב התנגשויות"><figcaption>חלון בקרת מיזוג ממצאים ויישוב התנגשויות</figcaption></figure>
-<ol>
-<li><strong><code dir="ltr">①</code> כותרת חלון המיזוג</strong>: מציגה את סביבת הבקר שנבדקת כעת למיזוג אל תיק ה-<code dir="ltr">Master</code>.</li>
-<li><strong><code dir="ltr">②</code> כרטיסי סיכום ובדיקת שינויים פרטנית</strong>:</li>
-</ol>
-<ul>
-<li><strong>רשומה חדשה (<code dir="ltr">+ New Record</code>)</strong>: בחרו <strong><code dir="ltr">Include</code></strong> לאישור או <strong><code dir="ltr">Skip</code></strong> לדילוג.</li>
-<li><strong>רשומה שעודכנה או התנגשות כפולה (<code dir="ltr">Modified</code> / <code dir="ltr">Conflict Flag</code>)</strong>: אם שני בקרים ערכו את אותו מזהה או הזינו את אותו IOC/שרת במקביל, המערכת תציג השוואה שדה-אחר-שדה (לפני ← אחרי) ותאפשר לבחור:</li>
-<li><strong><code dir="ltr">Update Existing</code></strong>: עדכון הרשומה הקיימת ב-<code dir="ltr">Master</code> לפי המידע החדש.</li>
-<li><strong><code dir="ltr">Keep Both</code></strong>: שמירת שתי הרשומות במקביל ללא איבוד מידע.</li>
-<li><strong><code dir="ltr">Skip</code></strong>: השארת גרסת ה-<code dir="ltr">Master</code> הקיימת ללא שינוי.</li>
-</ul>
-<ol>
-<li><strong><code dir="ltr">③</code> <code dir="ltr">Commit Merge to Master</code></strong>: לחיצה מבצעת כתיבה אטומית לקובץ ה-<code dir="ltr">Master</code> ומתעדת את פעולת המיזוג ביומן הביקורת (<code dir="ltr">audit.ndjson</code>).</li>
-</ol>
-<hr class="sop-divider">
-<h2>4. חיבור שרת מודל שפה מקומי / ארגוני (<code dir="ltr">Local &amp; Enterprise LLM Configuration</code>)</h2>
-<p>כדי לאפשר לבקרי ה-SOC להשתמש בכפתור <strong><code dir="ltr">AI Extract</code></strong> על גבי מודל שפה מבלי שמידע רגיש יצא מהארגון:</p>
-<ol>
-<li>לחצו על כפתור ההגדרות <strong><code dir="ltr">⚙</code></strong> בפינה הימנית העליונה ובחרו <strong><code dir="ltr">AI / LLM Settings…</code></strong> (או <code dir="ltr">Ctrl+,</code>).</li>
+<li>לחצו על <strong><code dir="ltr">⚙</code></strong> בסרגל העליון -&gt; <strong><code dir="ltr">LLM Connection Settings…</code></strong> (או <code dir="ltr">Ctrl+,</code> — דורש הרשאת בעל תיק אם האדמין נעול).</li>
 </ol>
 <figure class="sop-figure"><img src="images/sop_11_admin_ai_settings.png" alt="הגדרת שרת LLM מקומי ובדיקת חיבור"><figcaption>הגדרת שרת LLM מקומי ובדיקת חיבור</figcaption></figure>
 <ol>
-<li><strong><code dir="ltr">①</code> בחירת תשתית (<code dir="ltr">Quick Endpoint Presets</code>)</strong>:</li>
+<li><strong><code dir="ltr">①</code> בחירת תבנית שרת</strong>: <code dir="ltr">Ollama</code> (<code dir="ltr">http://&lt;server&gt;:11434/v1</code>), <code dir="ltr">LM Studio</code> (<code dir="ltr">:1234/v1</code>), <code dir="ltr">Open WebUI</code>, <code dir="ltr">vLLM</code> או <code dir="ltr">Gemini API</code>.</li>
+<li><strong><code dir="ltr">②</code> כתובת Endpoint ומפתח API</strong>: מפתח ה-API נשמר אך ורק מקומית בעמדה (<code dir="ltr">aurora_ai_settings.json</code>) <strong>ולעולם לא בתוך קובץ התיק המשותף</strong>.</li>
+<li><strong><code dir="ltr">③</code> שליפת מודלים (<code dir="ltr">↻ Fetch Models</code>)</strong>: בחרו מודל (מומלץ <code dir="ltr">llama3.1:8b-instruct</code> או <code dir="ltr">qwen2.5-coder:14b</code>) והשאירו <code dir="ltr">Temperature</code> על <code dir="ltr">0.1</code>.</li>
+<li><strong><code dir="ltr">④</code> + <code dir="ltr">⑤</code> בדיקה ושמירה</strong>: לחצו <strong><code dir="ltr">Test Connection</code></strong>, ודאו חיווי ירוק (<code dir="ltr">ms</code>), ולחצו <strong><code dir="ltr">Save AI Settings</code></strong>.</li>
 </ol>
-<ul>
-<li><strong><code dir="ltr">Ollama</code></strong>: ברירת מחדל לשרת מקומי/ארגוני (<code dir="ltr">http://localhost:11434/v1</code> או כתובת שרת GPU פנימי כגון <code dir="ltr">http://10.10.50.25:11434/v1</code>).</li>
-<li><strong><code dir="ltr">LM Studio</code></strong>: שרת מקומי בפורט <code dir="ltr">1234</code> (<code dir="ltr">http://localhost:1234/v1</code>).</li>
-<li><strong><code dir="ltr">Open WebUI</code> / <code dir="ltr">vLLM</code></strong>: חיבור לשער AI פנים-ארגוני מרובה משתמשים.</li>
-<li><strong><code dir="ltr">Gemini API</code></strong>: לחיבור ענן מאובטח (בסביבות המחוברות לאינטרנט ומאושרות לפי מדיניות הארגון).</li>
-</ul>
-<ol>
-<li><strong><code dir="ltr">②</code> כתובת ה-Endpoint ומפתח API</strong>:</li>
-</ol>
-<ul>
-<li>הזינו את כתובת ה-URL התואמת לתקן OpenAI (<code dir="ltr">/v1</code>).</li>
-<li><strong>אבטחת מפתחות (<code dir="ltr">API Key</code>)</strong>: המפתח נשמר אך ורק בקובץ הגדרות מקומי בעמדה (<code dir="ltr">aurora_ai_settings.json</code>) <strong>ולעולם אינו נשמר בתוך קובץ התיק המשותף (<code dir="ltr">.fox</code>)</strong>!</li>
-</ul>
-<ol>
-<li><strong><code dir="ltr">③</code> בחירת מודל (<code dir="ltr">Model Name</code>)</strong>: לחצו על <strong><code dir="ltr">↻ Fetch Models</code></strong> לשליפת רשימת המודלים המותקנים בשרת (למשל <code dir="ltr">llama3.1:8b-instruct</code> או <code dir="ltr">qwen2.5-coder:14b</code>). מומלץ להשאיר <code dir="ltr">Temperature</code> על <code dir="ltr">0.1</code> לקבלת פלט JSON מדויק ועקבי.</li>
-<li><strong><code dir="ltr">④</code> + <code dir="ltr">⑤</code> בדיקה ושמירה</strong>: לחצו על <strong><code dir="ltr">Test Connection</code></strong> — ודאו שמופיע חיווי ירוק עם זמן השהיה (<code dir="ltr">ms</code>), ולחצו <strong><code dir="ltr">Save AI Settings</code></strong>. נקודה ירוקה תופיע קבוע ליד סמל ההגדרות בסרגל העליון.</li>
-</ol>
-<div class="sop-callout note"><div class="callout-head">דגש טכני</div><div><strong>עבודה ברשת מבודדת ללא שרת GPU:</strong> גם אם אין שרת LLM פעיל ברשת, המערכת כוללת מנוע Offline מובנה (<code dir="ltr">Instant Offline Parse</code>) הפועל ללא שום חיבור רשת.</div></div>
 <hr class="sop-divider">
-<h2>5. הגדרות תיק ואינטגרציות מודיעין (<code dir="ltr">Case Details, MISP &amp; VirusTotal</code>)</h2>
-<p>לחיבור התיק למערכות שיתוף מודיעין תקיפה ובדיקת מוניטין קבצים:</p>
+<h2>3. הגדרות תיק ואינטגרציות מודיעין (<code dir="ltr">Case Details, MISP &amp; VirusTotal</code>)</h2>
 <ol>
-<li>לחצו בתפריט התיק השמאלי העליון על <strong><code dir="ltr">Case Details &amp; APIs…</code></strong> (או דרך תפריט <code dir="ltr">⚙</code> הימני -&gt; <code dir="ltr">MISP &amp; VirusTotal APIs…</code>).</li>
+<li>לחצו על <strong><code dir="ltr">⚙ -&gt; MISP &amp; VirusTotal Keys…</code></strong> (או מתפריט התיק -&gt; <code dir="ltr">Case Details, MISP &amp; VT…</code>).</li>
 </ol>
 <figure class="sop-figure"><img src="images/sop_12_admin_case_misp_vt.png" alt="הגדרת פרטי תיק, חיבור MISP ו-VirusTotal"><figcaption>הגדרת פרטי תיק, חיבור MISP ו-VirusTotal</figcaption></figure>
 <ul>
-<li><strong><code dir="ltr">①</code> מעבר בין לשוניות ההגדרה</strong>:</li>
-<li><strong><code dir="ltr">Case Details</code></strong>: עדכון מזהה האירוע, שם הלקוח/החטיבה, תאריך פתיחה ותקציר מנהלים (המוזרק אוטומטית לדו״חות ה-<code dir="ltr">SitRep</code>).</li>
-<li><strong><code dir="ltr">MISP Threat Sharing</code> (<code dir="ltr">②</code>)</strong>: הזנת כתובת שרת ה-MISP הארגוני, מפתח ה-API ומזהה האירוע (<code dir="ltr">Event ID</code>), ולחיצה על <strong><code dir="ltr">Test MISP Connection</code></strong>. לאחר החיבור, אנליסטים יוכלו ללחוץ קליק ימני על שורות בטבלאות <code dir="ltr">Malware</code> ו-<code dir="ltr">Network Indicators</code> ולשלוח מזהים ישירות ל-MISP (<code dir="ltr">Send to MISP</code>).</li>
-<li><strong><code dir="ltr">VirusTotal</code></strong>: הזנת מפתח API ובדיקת תקשורת (<code dir="ltr">Test VT Key</code>), המאפשרת בדיקת Hash ישירות מתפריט הקליק הימני בטבלת <code dir="ltr">Malware / Tools</code>.</li>
-<li><strong><code dir="ltr">③</code> <code dir="ltr">Save Configuration</code></strong>: שמירת ההגדרות בתיק האירוע.</li>
+<li><strong><code dir="ltr">①</code> לשוניות ההגדרה</strong>: <code dir="ltr">Case Details</code> (מזהה אירוע, לקוח, תקציר ל-SitRep), <code dir="ltr">MISP Threat Sharing</code> (<code dir="ltr">②</code>) ו-<code dir="ltr">VirusTotal</code> (בדיקת Hash מהירה מתפריט קליק ימני בטבלת <code dir="ltr">Malware</code>).</li>
+<li><strong><code dir="ltr">③</code> שמירה (<code dir="ltr">Save Configuration</code>)</strong>.</li>
 </ul>
 <hr class="sop-divider">
-<h2>6. ניהול והתאמה אישית מלאה בסטודיו המערכת (<code dir="ltr">Customization Studio</code>)</h2>
-<p>אחד הכלים החזקים ביותר למנהלי SOC הוא <strong>סטודיו ההתאמה האישית (<code dir="ltr">Customize &amp; Templates</code>)</strong>, הממוקם בתחתית סרגל הצד השמאלי (<code dir="ltr">①</code> בתמונה) וגם בתפריט <code dir="ltr">⚙</code>.</p>
-<p>כלי זה מאפשר להתאים את Aurora IR בדיוק לשפה, לטרמינולוגיה ולנהלים של הארגון שלכם — ולהפיץ קובץ תצורה אחיד לכל עמדות ה-SOC!</p>
-<figure class="sop-figure"><img src="images/sop_13_admin_customization_studio.png" alt="סטודיו ההתאמה האישית למנהלי מערכת"><figcaption>סטודיו ההתאמה האישית למנהלי מערכת</figcaption></figure>
-<h3>ארבע לשוניות הניהול בסטודיו (<code dir="ltr">②</code> ו-<code dir="ltr">③</code> בתמונה):</h3>
+<h2>4. ניהול והתאמה אישית מלאה בסטודיו (<code dir="ltr">Customization Studio</code>)</h2>
+<p>סטודיו ההתאמה האישית (<strong><code dir="ltr">Customize &amp; Templates</code></strong> בתחתית סרגל הצד) מאפשר להתאים את Aurora IR בדיוק לשפה, לתהליכים ולהרשאות של הארגון — ולהפיץ קובץ תצורה אחיד לכל עמדות ה-SOC!</p>
+<figure class="sop-figure"><img src="images/sop_13_admin_customization_studio.png" alt="סטודיו ההתאמה האישית — לשוניות, שפה ותמונות מוטמעות בשורות"><figcaption>סטודיו ההתאמה האישית — לשוניות, שפה ותמונות מוטמעות בשורות</figcaption></figure>
+<h3>חמש לשוניות הניהול בסטודיו:</h3>
 <ol>
-<li><strong><code dir="ltr">1. Sidebar Tabs &amp; UI</code> (ניהול לשוניות וממשק)</strong>:</li>
+<li><strong><code dir="ltr">1. Sidebar Tabs &amp; UI</code></strong>:</li>
 </ol>
 <ul>
-<li><strong>החלפת שפת סרגל הצד (<code dir="ltr">Sidebar Labels</code>)</strong>: מעבר בלחיצה אחת בין תוויות ב-<strong><code dir="ltr">עברית</code></strong> לתוויות ב-<strong><code dir="ltr">English</code></strong>.</li>
-<li><strong>הסתרת מודולים לא רלוונטיים</strong>: הסירו סימון <code dir="ltr">✓</code> בעמודת <code dir="ltr">VISIBLE</code> מלשוניות שהצוות אינו משתמש בהן כדי לשמור על ממשק נקי ופשוט לבקרי Tier 1.</li>
-<li><strong>שינוי שמות וסידור מחדש</strong>: שנו כל שם לשונית למונח הנהוג אצלכם ביחידה ושנו את סדר ההופעה באמצעות חצי <code dir="ltr">↑</code> / <code dir="ltr">↓</code>.</li>
-<li><strong>בחירת מסך פתיחה (<code dir="ltr">Startup View</code>)</strong>: קבעו איזה מסך ייפתח אוטומטית בהפעלת התוכנה (<code dir="ltr">Case Overview</code> מומלץ).</li>
-<li><strong>תצוגת תמונות מסך ישירות בתוך השורות (<code dir="ltr">Show Pasted Images Inline in Rows</code>)</strong>: הפעלת תיבה זו מרחיבה את גובה השורות ומציגה תצוגה מקדימה מוקטנת של צילומי המסך המודבקים ישירות בתוך עמודת <code dir="ltr">Imgs</code> בכל טבלה (במקום תגית מספרית קומפקטית). ההגדרה נשמרת גם בקובץ תצורת הצוות המיוצא (<code dir="ltr">Export Team Config</code>).</li>
-</ul>
-<h3>מפת תנועה רוחבית למצגות הנהלה (<code dir="ltr">Executive Attack Path Map &amp; Slide PNG</code>)</h3>
-<p>לצורך תדרוכי הנהלה, חדר מלחמה (War Room) וישיבות CISO, לשונית <strong><code dir="ltr">Lateral Movement</code></strong> מפיקה אוטומטית מפת תקיפה ניהולית:</p>
-<ul>
-<li>מציגה מדדי <strong>Blast Radius</strong> בראש המסך (שרתים נגועים, שרתי C2 חיצוניים, מספר קפיצות וזיהוי אוטומטי של <code dir="ltr">Entry Point</code>).</li>
-<li>מציגה כרטיסי שרתים צבעוניים לפי סטטוס פגיעה, חיצים ממוספרים כרונולוגית (<code dir="ltr">#1</code>, <code dir="ltr">#2</code>, <code dir="ltr">#3</code>…) ופאנל <strong>Attack Narrative</strong> בצד ימין.</li>
-<li>לחיצה על <strong><code dir="ltr">Export Slide PNG</code></strong> שומרת תמונת PNG ברזולוציה גבוהה עם רקע לבן נקי, כותרת האירוע, מדדי KPI ומקרא צבעים — מוכנה להדבקה ישירה במצגת PowerPoint או בדוח SitRep!</li>
-</ul>
-<figure class="sop-figure"><img src="images/sop_14_executive_lateral_map.png" alt="מפת תנועה רוחבית להנהלה עם מדדי KPI וייצוא Slide PNG"><figcaption>מפת תנועה רוחבית להנהלה עם מדדי KPI וייצוא Slide PNG</figcaption></figure>
-<ol>
-<li><strong><code dir="ltr">2. IR Playbook Templates</code> (ניהול תבניות תגובה לאירועים)</strong>:</li>
-</ol>
-<ul>
-<li>עריכה, הוספה ומחיקה של תבניות ה-Playbook הארגוניות.</li>
-<li>לכל תבנית ניתן להגדיר שם, תיאור, תקציר התחלתי ורשימת משימות מובנית (<code dir="ltr">Containment | תיאור משימה</code>) שתוזרק אוטומטית בפתיחת אירוע חדש.</li>
+<li>מעבר שפת לשוניות הצד בין <strong><code dir="ltr">עברית</code></strong> ל-<strong><code dir="ltr">English</code></strong>, הסתרת מודולים מיותרים, שינוי שמות וסידור מחדש (<code dir="ltr">↑</code> / <code dir="ltr">↓</code>).</li>
+<li>בחירת מסך פתיחה (<code dir="ltr">Case Overview</code> / <code dir="ltr">Timeline</code>), הפעלה/כיבוי של <code dir="ltr">Quick-Add Bar</code>, ומתג <strong><code dir="ltr">Show Pasted Images Inline in Rows</code></strong> להצגת תצוגה מקדימה של צילומי מסך ישירות בתוך שורות הטבלה!</li>
 </ul>
 <ol>
-<li><strong><code dir="ltr">3. Dropdowns &amp; Taxonomy</code> (ניהול רשימות הערכים בטבלאות)</strong>:</li>
+<li><strong><code dir="ltr">2. IR Playbook Templates</code></strong>: עריכה, הוספה ומחיקה של תבניות פק״לי תגובה ורשימות המשימות הנפתחות אוטומטית עם אירוע חדש.</li>
+<li><strong><code dir="ltr">3. Dropdowns &amp; Taxonomy</code></strong>: התאמה מלאה של רשימות הבחירה (סוגי אירועים, Kill Chain, סוגי שרתים, סטטוסים וראיות).</li>
+<li><strong><code dir="ltr">4. SitRep &amp; Team Branding</code></strong>: שם היחידה, סיווג אבטחה (<code dir="ltr">TLP:AMBER+STRICT</code>), שפת ברירת מחדל ופרקי דו״ח ה-SitRep.</li>
+<li><strong><code dir="ltr">5. Roles &amp; Permissions</code> (חדש ב-v2.5!)</strong>: התאמה מלאה של <strong>תפקידי החקירה (<code dir="ltr">Investigation Roles</code>)</strong> ו-<strong>פרופילי ההרשאות (<code dir="ltr">Custom Permission Profiles</code>)</strong>!</li>
 </ol>
+<figure class="sop-figure"><img src="images/sop_18_studio_roles_perms.png" alt="לשונית התאמת תפקידי חקירה ופרופילי הרשאות בסטודיו"><figcaption>לשונית התאמת תפקידי חקירה ופרופילי הרשאות בסטודיו</figcaption></figure>
 <ul>
-<li>התאמה מלאה של הערכים הנפתחים בטבלאות המערכת: סוגי אירועים (<code dir="ltr">Event Types</code>), שלבי תקיפה (<code dir="ltr">Kill Chain</code> / <code dir="ltr">MITRE ATT&amp;CK</code>), סיווגי שרתים (<code dir="ltr">System Types</code>), סטטוסי משימות וסוגי ראיות פורנזיות.</li>
-</ul>
-<ol>
-<li><strong><code dir="ltr">4. SitRep &amp; Team Branding</code> (מיתוג הצוות ותבנית דו״ח הנהלה)</strong>:</li>
-</ol>
-<ul>
-<li>הגדרת <strong>שם היחידה / ה-SOC</strong> (לדוגמה: <code dir="ltr">מרכז הגנת סייבר ארגוני — CSIRT</code>) וסיווג האבטחה הדיפולטיבי (<code dir="ltr">TLP:AMBER+STRICT</code> / <code dir="ltr">שמור</code>).</li>
-<li>בחירה אילו פרקים יופיעו כברירת מחדל בדו״חות ה-<code dir="ltr">SitRep</code> שבקרי המשמרת מפיקים.</li>
+<li><strong><code dir="ltr">①</code> לשונית <code dir="ltr">5. Roles &amp; Permissions</code></strong>: מרכזת את כל הרשאות המשתמשים ותפקידי הצוות.</li>
+<li><strong><code dir="ltr">②</code> טבלת פרופילי הרשאות מותאמים (<code dir="ltr">+ New Permission Profile</code>)</strong>: לכל פרופיל ניתן להגדיר במדויק 6 הרשאות (<code dir="ltr">Edit Own Tab</code>, <code dir="ltr">Delete Rows</code>, <code dir="ltr">AI Extract</code>, <code dir="ltr">Export Reports</code>, <code dir="ltr">Merge to Master</code>, <code dir="ltr">Case Settings</code>). מחיקת משתמשים וניהול <code dir="ltr">Owner PIN</code> נשארים תמיד בלעדיים ל-<code dir="ltr">Case Owner</code>.</li>
+<li><strong><code dir="ltr">③</code> רשימת תפקידי חקירה (<code dir="ltr">Investigation Roles</code>)</strong>: עריכה שורה-אחר-שורה (עברית או אנגלית) המזינה אוטומטית את תפריט הוספת המשתמשים (<code dir="ltr">+ Analyst</code>).</li>
 </ul>
 <h3>הפצת תצורה אחידה לכל עמדות ה-SOC (<code dir="ltr">Export / Import Team Config</code>):</h3>
-<ol>
-<li>לאחר שעיצבתם את הלשוניות, ה-Playbooks, המילונים ותבנית ה-SitRep בעמדת המנהל — לחצו בראש מסך הסטודיו על <strong><code dir="ltr">Export Team Config</code></strong> ושמרו קובץ <code dir="ltr">aurora_team_config.json</code> בתיקייה משותפת.</li>
-<li>בכל עמדת בקר SOC חדשה, היכנסו ל-<code dir="ltr">Customize &amp; Templates</code>, לחצו על <strong><code dir="ltr">Import Config</code></strong>, ובחרו את הקובץ המשותף — העמדה תקבל מיד את כל ההגדרות הארגוניות שלכם!</li>
-</ol>
+<p>לחצו בראש מסך הסטודיו על <strong><code dir="ltr">Export Team Config</code></strong> ושמרו <code dir="ltr">aurora_team_config.json</code> בתיקייה משותפת. בכל עמדת בקר SOC לחצו <strong><code dir="ltr">Import Config</code></strong> לטעינה מיידית של כל הלשוניות, ה-Playbooks, המילונים, התפקידים ופרופילי ההרשאות!</p>
 <hr class="sop-divider">
-<h2>7. תחזוקה שוטפת ופתרון תקלות למנהלי מערכת</h2>
+<h2>5. תחזוקה ופתרון תקלות למנהלי מערכת</h2>
 <div class="table-wrap"><table class="sop-table"><thead><tr>
 <th>תרחיש / תקלה</th>
 <th>סיבה אפשרית</th>
-<th>פתרון מומלץ למנהל מערכת</th>
+<th>פתרון מומלץ</th>
 </tr></thead><tbody>
 <tr>
-<td>בקר מדווח שאינו מצליח לערוך שורות בלשונית <code dir="ltr">Master</code></td>
-<td>מצב <code dir="ltr">Allow Direct Master Edits</code> כבוי (הגנת בקרת איכות פעילה)</td>
-<td>הנחו את הבקר לפתוח לשונית אישית (<code dir="ltr">+ Analyst</code>) ולבצע עריכה משם, או הפעילו <code dir="ltr">Allow Direct Master Edits</code> בתפריט <code dir="ltr">⚙</code>.</td>
+<td>בקר לא יכול לערוך <code dir="ltr">Master</code> או לפתוח <code dir="ltr">Case Settings</code> / <code dir="ltr">Studio</code></td>
+<td>תיק האירוע מוגן ע״י <code dir="ltr">Case Owner</code> במצב <code dir="ltr">Admin Locked</code></td>
+<td>הבקר יעבוד בלשונית האישית שלו (<code dir="ltr">+ Analyst</code>); פעולות אדמין יבוצעו ע״י בעל התיק לאחר הזנת PIN.</td>
 </tr>
 <tr>
 <td>בדיקת <code dir="ltr">Test Connection</code> לשרת Ollama נכשלת</td>
-<td>שרת ה-Ollama מאזין ל-<code dir="ltr">127.0.0.1</code> בלבד ולא לרשת הפנימית</td>
-<td>בשרת ה-Ollama הגדירו משתנה סביבה <code dir="ltr">OLLAMA_HOST=0.0.0.0:11434</code> ופתחו פורט <code dir="ltr">11434</code> מ-VLAN ה-SOC בלבד.</td>
+<td>Ollama מאזין ל-<code dir="ltr">127.0.0.1</code> בלבד</td>
+<td>הגדירו בשרת <code dir="ltr">OLLAMA_HOST=0.0.0.0:11434</code> ופתחו פורט <code dir="ltr">11434</code> מ-VLAN ה-SOC בלבד.</td>
 </tr>
 <tr>
-<td>תחנת קצה כבתה פתאומית לפני לחיצת <code dir="ltr">Ctrl+S</code></td>
-<td>הפסקת חשמל / סגירה כפויה של תהליך</td>
-<td>בפתיחה הבאה של <code dir="ltr">Aurora.exe</code> באותה עמדה, המערכת תשחזר אוטומטית את המצב האחרון מקובץ ה-Crash Recovery המקומי.</td>
+<td>עמדה כבתה פתאומית לפני <code dir="ltr">Ctrl+S</code></td>
+<td>הפסקת חשמל / סגירה כפויה</td>
+<td>בהפעלה הבאה של <code dir="ltr">Aurora.exe</code> העמדה משחזרת אוטומטית מ-<code dir="ltr">aurora_session_recovery.json</code>.</td>
 </tr>
 <tr>
-<td>צורך בגיבוי או העברת תיק סגור לארכיון</td>
-<td>סגירת אירוע ושימור ראיות</td>
-<td>העתיקו את קובץ ה-<code dir="ltr">.fox</code> <strong>יחד עם תיקיית ה-<code dir="ltr">_case_data</code> הצמודה אליו</strong> (המכילה את יומן הביקורת <code dir="ltr">audit.ndjson</code>) וייצאו דו״ח <code dir="ltr">SitRep</code> בפורמט HTML.</td>
+<td>צורך בארכוב תיק סגור לביקורת</td>
+<td>סגירת אירוע ושימור שרשרת משמורת</td>
+<td>גיבוי קובץ ה-<code dir="ltr">.fox</code> יחד עם תיקיית <code dir="ltr">_case_data</code> (<code dir="ltr">audit.ndjson</code>) + דו״ח <code dir="ltr">SitRep HTML</code> ו-<code dir="ltr">Slide PNG</code>.</td>
 </tr>
 </tbody></table></div>
     </div>

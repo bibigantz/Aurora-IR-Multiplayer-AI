@@ -226,14 +226,14 @@
             <span class="badge-role">נוהל מבצעי למשתמשים — בקרי SOC וצוותי משמרת (SOP-SOC-AUR-01)</span>
             <button class="print-btn" onclick="window.print()">🖨 הדפס נוהל / שמור כ-PDF</button>
         </div>
-        <h1>נוהל הפעלה ושימוש במערכת Aurora IR — מדריך לבקרי SOC וחוקרי אירועים</h1>
+        <h1>נוהל שימוש במערכת Aurora IR — מדריך מלא לבקרי SOC וחוקרי אירועים</h1>
 <div class="table-wrap"><table class="sop-table"><thead><tr>
 <th>שדה</th>
 <th>פרטים</th>
 </tr></thead><tbody>
 <tr>
 <td><strong>שם המסמך</strong></td>
-<td>נוהל עבודה מבצעי במערכת Aurora Incident Response לבקרי SOC</td>
+<td>נוהל הפעלה מבצעי במערכת Aurora Incident Response לבקרי SOC</td>
 </tr>
 <tr>
 <td><strong>מזהה נוהל</strong></td>
@@ -241,234 +241,132 @@
 </tr>
 <tr>
 <td><strong>גרסת מערכת</strong></td>
-<td><code dir="ltr">Aurora IR v2.5 (RBAC + Multiplayer + Local AI + Row Screenshots)</code></td>
+<td><code dir="ltr">Aurora IR v2.5.0 (RBAC + Multiplayer + Local AI + Row Screenshots)</code></td>
 </tr>
 <tr>
 <td><strong>קהל יעד</strong></td>
-<td>בקרי SOC (Tier 1 / Tier 2), אנליסטים במשמרת וחוקרי DFIR</td>
+<td>בקרי SOC (Tier 1 / Tier 2), חוקרי DFIR ומשתמשי צפייה (<code dir="ltr">Read-Only Viewers</code>)</td>
 </tr>
 <tr>
 <td><strong>סיווג ותחולה</strong></td>
-<td>לשימוש פנימי בצוותי ניטור ותגובה לאירועי סייבר</td>
+<td>לשימוש מבצעי במשמרות SOC ובחדרי מלחמה לאירועי סייבר</td>
 </tr>
 </tbody></table></div>
-<div class="sop-callout important"><div class="callout-head">חשוב להקפיד</div><div><strong>עיקרון העבודה המרכזי במערכת:</strong> במערכת Aurora IR <strong>אין נעילת קבצים שחוסמת אנליסטים אחרים</strong>. כל בקר SOC פותח לעצמו לשונית עבודה אישית (<code dir="ltr">+ Analyst</code>), מתעד ממצאים במקביל לשאר חברי הצוות בזמן אמת, ובסיום סבב הבדיקה ממזג את הממצאים לתיק הראשי (<code dir="ltr">Master</code>).</div></div>
+<div class="sop-callout important"><div class="callout-head">חשוב להקפיד</div><div><strong>עיקרון העבודה המרכזי במערכת:</strong> במערכת Aurora IR <strong>אין נעילת קבצים שחוסמת אנליסטים אחרים</strong>. כל בקר SOC בוחר או פותח לעצמו לשונית עבודה אישית, עובד במקביל לכל הצוות ללא חשש מדריסת מידע, ובסיום סבב החקירה ממצאיו ממתינים לאישור ומיזוג אל ה-<code dir="ltr">Master</code> ע״י מנהל התיק (<code dir="ltr">Case Owner</code>).</div></div>
 <hr class="sop-divider">
-<h2>1. הכרת מסך הפתיחה וסרגל הפיקוד העליון (<code dir="ltr">Case Overview</code>)</h2>
-<p>בעת פתיחת המערכת (או טעינת תיק אירוע קיים), יוצג <strong>לוח הפיקוד של האירוע (<code dir="ltr">Case Overview</code>)</strong> המרכז את תמונת המצב המבצעית העדכנית.</p>
-<figure class="sop-figure"><img src="images/sop_01_overview_dashboard.png" alt="מסך הפתיחה וסרגל הפיקוד העליון במערכת Aurora IR"><figcaption>מסך הפתיחה וסרגל הפיקוד העליון במערכת Aurora IR</figcaption></figure>
-<h3>מקרא רכיבי המסך (בהתאם למספור בתמונה):</h3>
+<h2>1. פתיחת תיק אירוע ובחירת פרופיל משתמש (<code dir="ltr">Choose Your User Profile</code>)</h2>
+<p>בעת פתיחת קובץ תיק קיים (<code dir="ltr">.fox</code> / <code dir="ltr">.aur</code> / <code dir="ltr">.sqlite</code> דרך <code dir="ltr">Ctrl+O</code> או תפריט התיק), <strong>המסך הראשון שנפתח אוטומטית</strong> הוא חלון בחירת המשתמש:</p>
+<figure class="sop-figure"><img src="images/sop_17_choose_user_modal.png" alt="מסך בחירת פרופיל משתמש אוטומטי בפתיחת תיק"><figcaption>מסך בחירת פרופיל משתמש אוטומטי בפתיחת תיק</figcaption></figure>
 <ol>
-<li><strong>תפריט תיק האירוע (<code dir="ltr">①</code> — <code dir="ltr">INC-2026-408</code>)</strong>: לחיצה פותחת את תפריט ניהול התיק: פתיחת תיק קיים (<code dir="ltr">Open Case</code>), שמירה (<code dir="ltr">Save Case</code>), טעינת תבנית תגובה (<code dir="ltr">Playbooks</code>), עריכת פרטי האירוע וייצוא רשימות חסימה (<code dir="ltr">Blocklists</code>).</li>
-<li><strong>לשוניות עבודה במקביל (<code dir="ltr">②</code> — <code dir="ltr">Master</code> ולשוניות אנליסטים)</strong>:</li>
+<li><strong><code dir="ltr">①</code> בחירת המשתמש שלכם</strong>: לחצו על שמכם ברשימה כדי לעבור ישירות ללשונית האישית שלכם (בקרי SOC בעלי הרשאת עריכה מסומנים בתגית כחולה, צופים בלבד מסומנים ב-<code dir="ltr">👁</code>).</li>
+<li><strong><code dir="ltr">②</code> הוספת משתמש חדש (<code dir="ltr">+ Add New User</code>)</strong>: <strong>לכל חבר צוות יש הרשאה להוסיף את עצמו כמשתמש חדש</strong> (אך ורק מנהל התיק <code dir="ltr">Case Owner</code> רשאי למחוק משתמשים!).</li>
 </ol>
 <ul>
-<li><strong><code dir="ltr">Master</code></strong>: תמונת האמת המאוחדת והמאושרת של האירוע.</li>
-<li><strong>לשוניות אנליסטים (<code dir="ltr">דנה כהן</code>, <code dir="ltr">יואב לוי</code>)</strong>: סביבת הטיוטה האישית של כל בקר. המספר הכתום ליד השם מציין כמה ממצאים חדשים טרם מוזגו ל-<code dir="ltr">Master</code>.</li>
-<li><strong><code dir="ltr">+ Analyst</code></strong>: פתיחת לשונית עבודה אישית לבקר נוסף שמצטרף לאירוע.</li>
+<li>בעת יצירת משתמש חדש בוחרים <strong>תפקיד חקירתי (<code dir="ltr">Investigation Role</code>)</strong> ו-<strong>פרופיל הרשאה (<code dir="ltr">User Privilege Level</code>)</strong> מתוך הרשימות שהוגדרו לצוות ב-Customization Studio.</li>
 </ul>
-<ol>
-<li><strong>חיפוש גלובלי מהיר (<code dir="ltr">③</code> — <code dir="ltr">Search case…</code> או <code dir="ltr">Ctrl+K</code>)</strong>: חיפוש מיידי של כתובת IP, שם שרת, משתמש, Hash או פקודה לרוחב כל טבלאות התיק בלחיצה אחת.</li>
-<li><strong>דו״ח תמונת מצב (<code dir="ltr">④</code> — <code dir="ltr">SitRep</code>)</strong>: הפקת תקציר מנהלים / העברת משמרת אוטומטית בעברית או באנגלית מתוך הנתונים שהוזנו.</li>
-<li><strong>חילוץ חכם מלוגים (<code dir="ltr">⑤</code> — <code dir="ltr">AI Extract</code> או <code dir="ltr">Ctrl+Shift+V</code>)</strong>: הדבקת לוג גולמי (Sysmon, EDR, PowerShell, SIEM, Firewall) ופירוקו האוטומטי לשורות מובנות בטבלאות התיק.</li>
-<li><strong>מיזוג ממצאים (<code dir="ltr">⑥</code> — <code dir="ltr">Merge</code>)</strong>: העברת ממצאי הטיוטה מלשונית הבקר אל ה-<code dir="ltr">Master</code> המשותף תוך בדיקת כפילויות אוטומטית.</li>
-<li><strong>סרגל הניווט הצדדי (<code dir="ltr">⑦</code>)</strong>: מעבר מהיר בין טבלאות החקירה (<code dir="ltr">Timeline</code>, <code dir="ltr">Investigated Systems</code>, <code dir="ltr">Malware</code>, <code dir="ltr">Accounts</code>, <code dir="ltr">Network</code>), התרשימים הוויזואליים (<code dir="ltr">Visual Timeline</code>, <code dir="ltr">Lateral Movement</code>) ומשימות הצוות (<code dir="ltr">Action Items</code>).</li>
-</ol>
+<figure class="sop-figure"><img src="images/sop_16_add_user_privilege.png" alt="הוספת משתמש חדש ובחירת תפקיד ורמת הרשאה"><figcaption>הוספת משתמש חדש ובחירת תפקיד ורמת הרשאה</figcaption></figure>
 <hr class="sop-divider">
-<h2>2. תחילת עבודה במשמרת: פתיחת תיק ופתיחת לשונית בקר אישית</h2>
-<p>כאשר מתקבלת התראה חדשה או כשמצטרפים לאירוע פעיל בתיקייה המשותפת של ה-SOC:</p>
-<h3>שלבי ביצוע:</h3>
+<h2>2. הכרת מסך הפתיחה וסרגל הפיקוד העליון (<code dir="ltr">Case Overview</code>)</h2>
+<p>לאחר בחירת המשתמש, לוח הפיקוד מרכז את תמונת המצב המבצעית של האירוע בזמן אמת:</p>
+<figure class="sop-figure"><img src="images/sop_01_overview_dashboard.png" alt="מסך הפתיחה וסרגל הפיקוד העליון במערכת Aurora IR v2.5"><figcaption>מסך הפתיחה וסרגל הפיקוד העליון במערכת Aurora IR v2.5</figcaption></figure>
+<h3>מקרא רכיבי הסרגל העליון (בהתאם למספור בתמונה):</h3>
 <ol>
-<li>לחצו על כפתור התיק השמאלי העליון (<code dir="ltr">①</code> במסך הראשי) ובחרו <strong><code dir="ltr">Open Case…</code></strong> (<code dir="ltr">Ctrl+O</code>), או בחרו את קובץ ה-<code dir="ltr">.fox</code> של האירוע מכונן הרשת של הצוות.</li>
-<li><strong>אל תעבדו ישירות על <code dir="ltr">Master</code> כשמספר בקרים חוקרים במקביל</strong> — לחצו בסרגל העליון על כפתור <strong><code dir="ltr">+ Analyst</code></strong>.</li>
-<li>בחלון שנפתח הזינו את פרטיכם:</li>
-</ol>
-<figure class="sop-figure"><img src="images/sop_02_analyst_workspace.png" alt="פתיחת סביבת עבודה אישית לבקר SOC"><figcaption>פתיחת סביבת עבודה אישית לבקר SOC</figcaption></figure>
-<ul>
-<li><strong><code dir="ltr">①</code> לשוניות הצוות הפעילות</strong>: מציגות אילו חוקרים כבר עובדים על האירוע.</li>
-<li><strong><code dir="ltr">②</code> <code dir="ltr">Analyst Name</code></strong>: הזינו שם מלא ותפקיד (למשל: <code dir="ltr">עמית שגב (SOC Tier 1)</code>).</li>
-<li><strong><code dir="ltr">③</code> <code dir="ltr">Short Callsign</code>, רמת הרשאה וצבע זיהוי</strong>: המערכת מייצרת אוטומטית קוד קצר בן 4 אותיות (לדוגמה <code dir="ltr">AMSE</code>) שיופיע בעמודת ה-<code dir="ltr">Attribution</code> בכל שורה שתוסיפו. בחרו תחת <strong><code dir="ltr">User Privilege Level</code></strong> את ההרשאה המתאימה (<code dir="ltr">⚡ SOC Analyst</code> לעריכה בלשונית האישית, או <code dir="ltr">👁 Read-Only Viewer</code> לצפייה בלבד) ובחרו צבע אישי.</li>
-<li><strong><code dir="ltr">④</code> <code dir="ltr">Create Workspace</code></strong>: לחצו ליצירת הלשונית. מעתה כל שורה שתוסיפו או תערכו נשמרת בקובץ דלתא אישי (<code dir="ltr">case_data/analysts/&lt;id&gt;.json</code>) <strong>ללא שום סכנת דריסה של עבודת חבריכם</strong>.</li>
-</ul>
-<div class="sop-callout note"><div class="callout-head">דגש טכני</div><div><strong>נעילת מנהל תיק (<code dir="ltr">👑 Case Owner Locked</code>):</strong> כאשר מנהל התיק נעל את מצב האדמין, לשונית <code dir="ltr">Master</code>, הגדרות התיק, מחיקת משתמשים ו-<code dir="ltr">Customization Studio</code> מוגנים בקוד PIN של בעל התיק. בקרי ה-SOC ממשיכים לעבוד בחופשיות מלאה בתוך הלשונית האישית שלהם!</div></div>
-<h3>2.1 ביטול ושחזור פעולות (<code dir="ltr">Ctrl+Z</code> / <code dir="ltr">Ctrl+Y</code>) וערכות נושא למשמרת (<code dir="ltr">Light / Dark / Pink / Green</code>)</h3>
-<ul>
-<li><strong>רשת ביטחון נגד טעויות במשמרת (<code dir="ltr">Undo / Redo</code>)</strong>: מחקתם שורה בטעות או הדבקתם טבלה שגויה? לחצו <strong><code dir="ltr">Ctrl+Z</code></strong> (או על כפתור <strong><code dir="ltr">↶</code></strong> בסרגל העליון) לביטול עד 40 צעדים אחורה בלשונית הפעילה, ו-<strong><code dir="ltr">Ctrl+Y</code></strong> / <strong><code dir="ltr">↷</code></strong> לשחזור.</li>
-<li><strong>ערכות נושא לעבודת יום ולילה</strong>: לחצו על אייקון ערכת הנושא בסרגל העליון (או דרך <code dir="ltr">⚙</code> -&gt; <code dir="ltr">Theme</code>) למעבר מיידי בין <strong>Light</strong>, <strong>Dark</strong> (למשמרת לילה בחמ״ל חשוך), <strong>Apple Pink</strong> ו-<strong>Apple Green</strong>. ההעדפה נשמרת אוטומטית בעמדה שלכם.</li>
-</ul>
-<hr class="sop-divider">
-<h2>3. תיעוד ממצאים מהיר בציר הזמן ובטבלאות החקירה (<code dir="ltr">Quick-Add</code> &amp; <code dir="ltr">Paste Rows</code>)</h2>
-<p>בזמן אירוע אמת אין צורך לפתוח טפסים ארוכים. כל אחת מטבלאות הליבה כוללת <strong>שורת הזנה מהירה (<code dir="ltr">Quick-Add Bar</code>)</strong> בראש המסך.</p>
-<figure class="sop-figure"><img src="images/sop_03_timeline_quickadd.png" alt="תיעוד מהיר בציר הזמן וסינון טיוטות"><figcaption>תיעוד מהיר בציר הזמן וסינון טיוטות</figcaption></figure>
-<h3>אופן העבודה המומלץ לבקר SOC:</h3>
-<ol>
-<li><strong>הזנה בשורה אחת (<code dir="ltr">①</code> — <code dir="ltr">Quick-Add</code>)</strong>:</li>
-</ol>
-<ul>
-<li>הקלידו חותמת זמן (<code dir="ltr">UTC</code>), בחרו סוג אירוע (<code dir="ltr">Execution</code>, <code dir="ltr">Lateral Movement</code>, <code dir="ltr">C2</code>, <code dir="ltr">Initial Access</code>), הזינו את שם השרת הנפגע (<code dir="ltr">Host</code>), כיוון התעבורה, השרת המרוחק ותיאור הממצא — ולחצו <strong><code dir="ltr">Enter</code></strong> או <strong><code dir="ltr">+ Add</code></strong>.</li>
-<li><strong>רישום שרתים אוטומטי</strong>: אם הקלדתם שם שרת שעדיין לא קיים במצאי השרתים (<code dir="ltr">Systems Inventory</code>), המערכת תרשום אותו אוטומטית ברקע כדי שיהיה זמין להשלמה אוטומטית ולגרף התנועה הרוחבית!</li>
-</ul>
-<ol>
-<li><strong>הדבקת שורות מרובות מ-SIEM או Excel (<code dir="ltr">Paste Rows</code>)</strong>:</li>
-</ol>
-<ul>
-<li>העתיקו (<code dir="ltr">Ctrl+C</code>) טבלת תוצאות מ-Sentinel, Splunk, QRadar או Excel.</li>
-<li>לחצו על כפתור <strong><code dir="ltr">Paste Rows</code></strong> בקצה הימני של שורת ה-<code dir="ltr">Quick-Add</code>, הדביקו את התוכן ואשרו — המערכת תמפה אוטומטית עמודות תאריך, שרת, IP ותיאור לתוך הטבלה הפעילה.</li>
-</ul>
-<ol>
-<li><strong>סינון טיוטות אישיות (<code dir="ltr">②</code> — <code dir="ltr">Drafts Only</code>)</strong>:</li>
-</ol>
-<ul>
-<li>כשעובדים בלשונית אנליסט אישית, לחיצה על כפתור <strong><code dir="ltr">Drafts Only</code></strong> בסרגל העליון תציג אך ורק את השורות החדשות/הערוכות שאתם הוספתם במשמרת הנוכחית (מסומנות בתגית כתומה <code dir="ltr">draft</code>). לחיצה חוזרת (<code dir="ltr">Drafts Only ✕</code>) תחזיר את תצוגת כל רשומות התיק.</li>
-</ul>
-<ol>
-<li><strong>עריכה ישירה ותפריט קליק ימני בטבלה (<code dir="ltr">③</code>)</strong>:</li>
-</ol>
-<ul>
-<li>לחיצה כפולה על כל תא בטבלה מאפשרת עריכה במקום (<code dir="ltr">Inline Edit</code>).</li>
-<li><strong>קליק ימני על שורה</strong> פותח פעולות המשך מהירות:</li>
-<li><strong><code dir="ltr">Open Host Dossier</code></strong>: פתיחת תיק ישות מרוכז לכל הממצאים על אותו שרת/משתמש/IP.</li>
-<li><strong><code dir="ltr">Duplicate Line</code></strong>: שכפול שורה דומה לחיסכון בהקלדה חוזרת.</li>
-<li><strong><code dir="ltr">Promote Host to Investigated Systems</code> / <code dir="ltr">Send to Timeline</code></strong>: קידום ממצא מטבלת נוזקות או זליגת מידע ישירות לציר הזמן בלחיצה אחת.</li>
-</ul>
-<div class="sop-callout tip"><div class="callout-head">טיפ מבצעי</div><div><strong>כלל ברזל לציר זמן נקי (<code dir="ltr">Visual</code> כבוי כברירת מחדל):</strong> החל מגרסה <code dir="ltr">v2.3</code>, אירועים חדשים נוספים עם <code dir="ltr">Visual</code> כבוי כברירת מחדל כדי שהתרשימים לא יתמלאו ברעש. סמנו <code dir="ltr">✓</code> בעמודת <strong><code dir="ltr">Visual</code></strong> אך ורק עבור אבני דרך משמעותיות (חדירה ראשונית, הרצת קוד זדוני, תנועה רוחבית, C2, זליגת מידע).</div></div>
-<h3>3.1 צירוף והדבקת תמונות מסך ישירות לכל שורה (<code dir="ltr">Imgs</code> &amp; <code dir="ltr">Ctrl+V</code>)</h3>
-<p>ניתן לצרף צילומי מסך של התראות EDR, שאילתות SIEM או עצי תהליכים ישירות לכל שורה בכל טבלה במערכת — בארבע דרכים מהירות:</p>
-<ol>
-<li><strong>הדבקה ישירה בתוך <code dir="ltr">Quick-Add</code> (<code dir="ltr">Event Summary</code>)</strong>: בזמן הקלדת אירוע חדש בשורת ה-<code dir="ltr">Quick-Add</code>, צלמו מסך (<code dir="ltr">Win+Shift+S</code>) ולחצו <strong><code dir="ltr">Ctrl+V</code></strong> ישירות בתוך שדה <code dir="ltr">Event Summary</code> (או לחצו על כפתור ה-<strong><code dir="ltr">📷</code></strong> בשורת ה-<code dir="ltr">Quick-Add</code>). תופיע תצוגה מקדימה קטנה (<code dir="ltr">1 img</code>), ובלחיצה על <code dir="ltr">Enter</code> / <code dir="ltr">+ Add</code> התמונה תוצמד אוטומטית לשורה החדשה בעמודת <strong><code dir="ltr">Imgs</code></strong>.</li>
-<li><strong>הדבקה ישירה בתוך כל שורה או תא קיים בטבלה</strong>: סמנו כל שורה (או אפילו תוך כדי עריכה בתוך תא בשורה) ולחצו <strong><code dir="ltr">Ctrl+V</code></strong> — התמונה תתווסף אוטומטית לעמודת <strong><code dir="ltr">Imgs</code></strong> של אותה שורה!</li>
-<li><strong>בחירת קובץ תמונה או גרירה (<code dir="ltr">Select Image File / Drag &amp; Drop</code>)</strong>: לחצו על אייקון המצלמה <strong><code dir="ltr">📷</code></strong> (או תגית <strong><code dir="ltr">🖼 2</code></strong>) בעמודת <strong><code dir="ltr">Imgs</code></strong>, או על כפתור <strong><code dir="ltr">Images</code></strong> בסרגל הטבלה, ובחרו תמונה אחת או יותר מהדיסק (PNG/JPG/GIF/WebP).</li>
-<li><strong>צפייה במסך מלא וכיתובים (<code dir="ltr">Lightbox</code>)</strong>: לחיצה על כל תמונה מוקטנת בגלריה פותחת אותה בגודל מלא, מאפשרת הוספת כיתוב פורנזי ושמירה מחדש לקובץ. <em>(ניתן להפעיל הצגה של התמונות המודבקות ישירות בתוך שורות הטבלה דרך <code dir="ltr">Customize &amp; Templates</code> -&gt; <code dir="ltr">Show Pasted Images Inline in Rows</code>).</em></li>
+<li><strong>תפריט תיק האירוע (<code dir="ltr">①</code>)</strong>: פתיחת תיק (<code dir="ltr">Ctrl+O</code>), שמירה (<code dir="ltr">Ctrl+S</code>), פתיחת תיק חדש, הפקת <code dir="ltr">SitRep</code> וייצוא <code dir="ltr">Blocklists</code>.</li>
+<li><strong>לשוניות עבודה במקביל (<code dir="ltr">②</code>)</strong>: לשונית <code dir="ltr">Master</code> (תמונת האמת המאוחדת), לשוניות האנליסטים האישיות (עם מונה כתום לטיוטות שטרם מוזגו), וכפתור <strong><code dir="ltr">+ Analyst</code></strong> להוספת משתמש.</li>
+<li><strong>חיפוש גלובלי (<code dir="ltr">③</code> — <code dir="ltr">Ctrl+K</code>)</strong>: חיפוש מיידי של IP, שרת, משתמש, Hash או פקודה בכל 12 טבלאות התיק.</li>
+<li><strong>חילוץ חכם מלוגים (<code dir="ltr">④</code> — <code dir="ltr">AI Extract</code> / <code dir="ltr">Ctrl+Shift+V</code>)</strong>: הדבקת לוג גולמי ופירוקו האוטומטי לשורות מובנות.</li>
+<li><strong>ביטול ושחזור פעולות (<code dir="ltr">⑤</code> — <code dir="ltr">↶</code> / <code dir="ltr">↷</code> — <code dir="ltr">Ctrl+Z</code> / <code dir="ltr">Ctrl+Y</code>)</strong>: היסטוריה של עד <strong>40 צעדים אחורה</strong> לכל לשונית — רשת ביטחון מיידית נגד מחיקת שורה בשוגג או הדבקה לא רצויה!</li>
+<li><strong>חיווי בעל התיק (<code dir="ltr">⑥</code> — <code dir="ltr">👑 Owner / Locked</code>)</strong>: מציג מי בעל התיק והאם מצב האדמין נעול (כשהמצב נעול, בקרי SOC עובדים חופשי בלשונית האישית שלהם בעוד הגדרות התיק ומחיקת משתמשים מוגנות).</li>
+<li><strong>החלפת ערכת נושא (<code dir="ltr">⑦</code> — <code dir="ltr">Light</code> / <code dir="ltr">Dark</code> / <code dir="ltr">Pink</code> / <code dir="ltr">Green</code>)</strong>: מעבר בלחיצה אחת בין מצב בהיר, <strong>מצב כהה למשמרת לילה</strong>, מצב ורוד Apple ומצב ירוק Apple (נשמר אוטומטית בעמדה).</li>
 </ol>
 <hr class="sop-divider">
-<h2>4. חילוץ אוטומטי מלוגים גולמיים באמצעות AI או מנוע Offline (<code dir="ltr">AI Extract</code>)</h2>
-<p>במקום להעתיק ידנית כתובות IP, שמות קבצים, SID של משתמשים ו-Hashes מתוך התראת EDR או לוג XML של Windows Event Viewer:</p>
+<h2>3. תיעוד מהיר בציר הזמן, הדבקת טבלאות והדבקת צילומי מסך (<code dir="ltr">Quick-Add</code> &amp; <code dir="ltr">Imgs</code>)</h2>
+<p>כל אחת מטבלאות הליבה כוללת שורת <strong><code dir="ltr">⚡ Quick Add</code></strong> בראש הטבלה ועמודת <strong><code dir="ltr">Imgs</code></strong> לצירוף הוכחות ויזואליות:</p>
+<figure class="sop-figure"><img src="images/sop_03_timeline_quickadd.png" alt="תיעוד מהיר בציר הזמן, עמודת תמונות וסינון טיוטות"><figcaption>תיעוד מהיר בציר הזמן, עמודת תמונות וסינון טיוטות</figcaption></figure>
+<h3>א. הזנה בשורה אחת (<code dir="ltr">①</code> — <code dir="ltr">Quick-Add</code>) ו-<code dir="ltr">Paste Rows</code></h3>
+<ul>
+<li>הקלידו זמן (<code dir="ltr">UTC</code> — אם ריק ממולא אוטומטית לשעה הנוכחית), שם שרת (<code dir="ltr">Host</code> — נרשם אוטומטית גם ב-<code dir="ltr">Systems Inventory</code>), שרת מרוחק ותיאור הממצא, ולחצו <strong><code dir="ltr">Enter</code></strong>.</li>
+<li><strong>הדבקת טבלאות מ-SIEM / Excel (<code dir="ltr">Paste Rows</code>)</strong>: העתיקו שורות מ-Sentinel, Splunk, QRadar או Excel, לחצו <strong><code dir="ltr">Paste Rows</code></strong> והדביקו ישירות לטבלה.</li>
+<li><strong>סינון טיוטות (<code dir="ltr">②</code> — <code dir="ltr">Drafts Only</code>)</strong>: מציג רק את הממצאים החדשים שאתם הוספתם במשמרת הנוכחית.</li>
+<li><strong>ברירת המחדל של <code dir="ltr">Visual</code></strong>: שדה <code dir="ltr">Visual</code> כבוי כברירת מחדל (<code dir="ltr">false</code>) כדי שהגרפים הוויזואליים יישארו נקיים — סמנו <code dir="ltr">✓</code> בעמודת <strong><code dir="ltr">Visual</code></strong> רק על אבני דרך משמעותיות (חדירה, הרצה, C2, תנועה רוחבית).</li>
+</ul>
+<h3>ב. צירוף והדבקת תמונות מסך ישירות לכל שורה (<code dir="ltr">Ctrl+V</code> / בחירת קובץ)</h3>
 <ol>
-<li>לחצו על הכפתור הכחול <strong><code dir="ltr">AI Extract</code></strong> בסרגל העליון (או הקישו <strong><code dir="ltr">Ctrl+Shift+V</code></strong> מכל מסך).</li>
-<li>הדביקו את הטקסט הגולמי (לוג Sysmon XML, שורת פקודת PowerShell מקודדת, עץ תהליכים מה-EDR, כותרות מייל פישינג או פלט Firewall).</li>
+<li><strong>הדבקה ישירה בתוך <code dir="ltr">Quick-Add</code> (<code dir="ltr">Event Summary</code>)</strong>: צלמו מסך (<code dir="ltr">Win+Shift+S</code>) ולחצו <strong><code dir="ltr">Ctrl+V</code></strong> ישירות בתוך שדה <code dir="ltr">Event Summary</code> (או לחצו על אייקון <strong><code dir="ltr">📷</code></strong> בשורת ה-<code dir="ltr">Quick-Add</code>). תופיע תצוגה מקדימה קטנה (<code dir="ltr">1 img</code>), ובלחיצה על <code dir="ltr">Enter</code> התמונה תוצמד אוטומטית לשורה החדשה בעמודת <strong><code dir="ltr">Imgs</code></strong>.</li>
+<li><strong>הדבקה ישירה בתוך כל שורה או תא קיים בטבלה (<code dir="ltr">③</code>)</strong>: סמנו כל שורה — או אפילו תוך כדי הקלדה בתוך תא בשורה — ולחצו <strong><code dir="ltr">Ctrl+V</code></strong>. התמונה תתווסף אוטומטית לעמודת <strong><code dir="ltr">Imgs</code></strong> של אותה שורה!</li>
+<li><strong>בחירת קובץ / גרירה / גלריית Lightbox</strong>: לחיצה על אייקון <strong><code dir="ltr">📷</code></strong> (או תגית <strong><code dir="ltr">🖼 2</code></strong>) בעמודת <strong><code dir="ltr">Imgs</code></strong> פותחת גלריה המאפשרת בחירת קובצי תמונה מהדיסק, הוספת כיתובים, הורדה לקובץ וזום למסך מלא. <em>(אם מנהל התיק הפעיל <code dir="ltr">Show Pasted Images Inline in Rows</code> בסטודיו, תראו את התמונות מוקטנות ישירות בתוך שורות הטבלה).</em></li>
 </ol>
+<hr class="sop-divider">
+<h2>4. חילוץ אוטומטי מלוגים גולמיים (<code dir="ltr">AI Extract</code> — <code dir="ltr">Ctrl+Shift+V</code>)</h2>
+<p>במקום להעתיק ידנית IP, Hash, שמות קבצים ו-SID מתוך לוגים גולמיים:</p>
 <figure class="sop-figure"><img src="images/sop_04_ai_extract_payload.png" alt="חלון חילוץ ישויות חכם מלוגים פורנזיים"><figcaption>חלון חילוץ ישויות חכם מלוגים פורנזיים</figcaption></figure>
-<h3>שלבי החילוץ והבקרה (בהתאם למספור בתמונה):</h3>
-<ul>
-<li><strong><code dir="ltr">①</code> תיבת הטקסט הגולמי</strong>: הדביקו כאן את הלוג הגולמי. (לתרגול מהיר ניתן ללחוץ על כפתורי הדוגמה <code dir="ltr">Sysmon EVTX + PowerShell C2</code> או <code dir="ltr">EDR LSASS Dump</code>).</li>
-<li><strong><code dir="ltr">②</code> בחירת מנוע החילוץ</strong>:</li>
-<li><strong><code dir="ltr">Extract with Local LLM</code></strong>: שולח את הלוג לשרת ה-LLM המקומי/ארגוני שהוגדר ע״י מנהל המערכת ומפענח גם הקשרים מורכבים ופקודות מוסתרות.</li>
-<li><strong><code dir="ltr">Instant Offline Parse (Regex/EVTX)</code></strong>: פענוח דטרמיניסטי מיידי במחשב המקומי (ללא שום תלות ברשת או בשרת AI) — מזהה XML של Event Viewer, כתובות IP/דומיינים (כולל מנוטרלים עם <code dir="ltr">[.]</code>), MD5/SHA1/SHA256, חשבונות <code dir="ltr">DOMAIN\user</code> וחותמות זמן.</li>
-<li><strong><code dir="ltr">③</code> טבלת בקרה מקדימה (<code dir="ltr">Staging Preview</code>)</strong>: המערכת מציגה את כל הישויות שחולצו מחולקות לקטגוריות (<code dir="ltr">Timeline Events</code>, <code dir="ltr">Investigated Hosts</code>, <code dir="ltr">Malware / Tools</code>, <code dir="ltr">Compromised Accounts</code>, <code dir="ltr">Network Indicators</code>).</li>
-<li><strong>חובת בקרת אנליסט</strong>: עברו על השורות, ערוכו טקסט במידת הצורך, והסירו סימון <code dir="ltr">✓</code> ממזהים לגיטימיים (False Positives כגון שרתי עדכונים פנימיים מוכרים).</li>
-<li><strong><code dir="ltr">④</code> <code dir="ltr">Add to Workspace</code></strong>: לחיצה מוסיפה את כל הממצאים המסומנים ישירות ללשונית העבודה הפעילה שלכם יחד עם שיוך אנליסט אוטומטי!</li>
-</ul>
-<hr class="sop-divider">
-<h2>5. תחקור רוחבי: תיק ישות (<code dir="ltr">Host Dossier</code>) וגרף תנועה רוחבית (<code dir="ltr">Lateral Movement</code>)</h2>
-<p>כאשר אתם נדרשים לענות מהר על השאלה <em>&quot;מה בדיוק קרה בשרת <code dir="ltr">FIN-SRV-04</code>?&quot;</em>:</p>
 <ol>
-<li>לחצו <strong>קליק ימני</strong> על השורה הרלוונטית בכל טבלה ובחרו <strong><code dir="ltr">Open Host Dossier</code></strong>, או לחצו ישירות על כרטיס השרת תחת <strong><code dir="ltr">Host Pivot Dossiers</code></strong> במסך הראשי.</li>
-<li>לעיון ויזואלי במסלול התוקף ברשת, עברו בתפריט הצד אל <strong><code dir="ltr">Lateral Movement</code></strong> או <strong><code dir="ltr">Visual Timeline</code></strong>.</li>
+<li><strong><code dir="ltr">①</code> הדביקו לוג גולמי</strong> (Sysmon EVTX XML, התראת EDR, פלט PowerShell, כותרות מייל או לוג Firewall).</li>
+<li><strong><code dir="ltr">②</code> הפעילו חילוץ</strong>: <strong><code dir="ltr">Extract with Local LLM</code></strong> (דרך שרת ה-AI הארגוני) או <strong><code dir="ltr">Instant Offline Parse (Regex/EVTX)</code></strong> (פועל 100% אופליין במחשב המקומי).</li>
+<li><strong><code dir="ltr">③</code> + <code dir="ltr">④</code> בקרת אנליסט ואישור</strong>: עברו על הכרטיסים שחולצו, בטלו סימון מ-False Positives ולחצו <strong><code dir="ltr">Add to Workspace</code></strong>.</li>
 </ol>
-<figure class="sop-figure"><img src="images/sop_05_entity_dossier.png" alt="תיק ישות מרוכז מעל גרף התנועה הרוחבית"><figcaption>תיק ישות מרוכז מעל גרף התנועה הרוחבית</figcaption></figure>
-<ul>
-<li><strong><code dir="ltr">①</code> כותרת תיק הישות</strong>: מציגה את שם השרת, כתובת ה-IP, מערכת ההפעלה ותפקיד השרת במצאי הארגון.</li>
-<li><strong><code dir="ltr">②</code> ריכוז חוצה-טבלאות אוטומטי</strong>: מציג בחלון אחד את <strong>כל אירועי ציר הזמן</strong>, <strong>כל הנוזקות והקבצים החשודים</strong>, <strong>חשבונות המשתמש המעורבים</strong> ו<strong>משימות הטיפול הפתוחות</strong> הקשורים לאותו שרת או כתובת IP.</li>
-</ul>
 <hr class="sop-divider">
-<h2>6. הפקת דו״ח תמונת מצב להנהלה והעברת משמרת (<code dir="ltr">1-Click SitRep</code>)</h2>
-<p>בסיום משמרת או בכל עדכון סטטוס שוטף למנהל ה-SOC / CISO:</p>
+<h2>5. תחקור רוחבי: תיק ישות (<code dir="ltr">Host Dossier</code>) ומפת תנועה רוחבית (<code dir="ltr">Lateral Movement</code>)</h2>
+<ul>
+<li>לחיצה ימנית על כל שורה -&gt; <strong><code dir="ltr">Open Host Dossier</code></strong> (או לחיצה על כרטיס שרת בדשבורד) מרכזת בחלון אחד את כל אירועי ציר הזמן, הנוזקות, החשבונות והמשימות הקשורים לאותו שרת:</li>
+</ul>
+<figure class="sop-figure"><img src="images/sop_05_entity_dossier.png" alt="תיק ישות מרוכז מעל גרף התנועה הרוחבית"><figcaption>תיק ישות מרוכז מעל גרף התנועה הרוחבית</figcaption></figure>
+<hr class="sop-divider">
+<h2>6. הפקת דו״ח תמונת מצב (<code dir="ltr">1-Click SitRep</code>) ורשימות חסימה (<code dir="ltr">Blocklists</code>)</h2>
 <ol>
-<li>לחצו בסרגל העליון על כפתור <strong><code dir="ltr">SitRep</code></strong> (<code dir="ltr">④</code> במסך הראשי).</li>
+<li><strong><code dir="ltr">SitRep</code> בעברית / אנגלית</strong>: לחצו <strong><code dir="ltr">SitRep</code></strong> בסרגל העליון, בחרו <strong><code dir="ltr">עברית (RTL)</code></strong> או <strong><code dir="ltr">English (LTR)</code></strong>, ערכו במידת הצורך והעתיקו ללוח (<code dir="ltr">Copy SitRep</code>) או ייצאו כ-<code dir="ltr">HTML Report</code>.</li>
 </ol>
 <figure class="sop-figure"><img src="images/sop_06_sitrep_hebrew.png" alt="הפקת דו״ח תמונת מצב בעברית בלחיצה אחת"><figcaption>הפקת דו״ח תמונת מצב בעברית בלחיצה אחת</figcaption></figure>
 <ol>
-<li><strong><code dir="ltr">①</code> בחירת שפת הדו״ח</strong>: בחרו <strong><code dir="ltr">עברית (RTL)</code></strong> לדיווח פנים-ארגוני בעברית או <strong><code dir="ltr">English (LTR)</code></strong> לדיווח לצוותים בינלאומיים/ספקים.</li>
-<li><strong><code dir="ltr">②</code> עריכה חופשית לפני שליחה</strong>: הדו״ח נוצר אוטומטית מתוך תקציר האירוע, מספרי ה-KPI, השרתים הנגועים, מזהי הרשת/נוזקות והמשימות הפתוחות. ניתן לערוך או להוסיף הערת משמרת ישירות בתיבת הטקסט.</li>
-<li><strong><code dir="ltr">③</code> שליחה או ייצוא</strong>:</li>
-</ol>
-<ul>
-<li><strong><code dir="ltr">Copy SitRep to Clipboard</code></strong>: העתקה מיידית להדבקה ב-Teams, Slack, מייל או הודעת עדכון.</li>
-<li><strong><code dir="ltr">Export HTML Report</code></strong>: שמירת קובץ דו״ח מעוצב ומוכן להדפסה/PDF לתיקיית האירוע.</li>
-</ul>
-<hr class="sop-divider">
-<h2>7. הפקת רשימות חסימה מיידיות לצוותי IT ו-SecOps (<code dir="ltr">Blocklists</code>)</h2>
-<p>כדי להעביר במהירות מזהים לחסימה בצוותי ה-Firewall, ה-EDR או ה-Active Directory ללא טעויות העתקה וללא כפילויות:</p>
-<ol>
-<li>לחצו במסך הראשי על <strong><code dir="ltr">Blocklists (FW / EDR)</code></strong> (או דרך תפריט התיק השמאלי העליון -&gt; <code dir="ltr">Containment Blocklists…</code>).</li>
+<li><strong>רשימות חסימה (<code dir="ltr">Blocklists</code>)</strong>: לחצו <strong><code dir="ltr">Blocklists (FW / EDR)</code></strong> במסך הראשי ובחרו בין <code dir="ltr">Firewall IPs &amp; Domains (Raw)</code>, <code dir="ltr">Defanged IOCs ([.])</code>, <code dir="ltr">EDR File Hashes</code> או <code dir="ltr">AD Accounts to Reset</code> — והעתיקו או שמרו כקובץ <code dir="ltr">.txt</code>.</li>
 </ol>
 <figure class="sop-figure"><img src="images/sop_07_containment_blocklists.png" alt="חלון הפקת רשימות חסימה ובידוד"><figcaption>חלון הפקת רשימות חסימה ובידוד</figcaption></figure>
-<ol>
-<li><strong><code dir="ltr">①</code> בחרו את הפורמט הנדרש</strong>:</li>
-</ol>
-<ul>
-<li><strong><code dir="ltr">Firewall IPs &amp; Domains (Raw)</code></strong>: רשימה נקייה וללא כפילויות של כתובות IP ודומיינים להזנה ישירה ל-EDL / חוקת Firewall.</li>
-<li><strong><code dir="ltr">Defanged IOCs ([.])</code></strong>: מזהים מנוטרלים (למשל <code dir="ltr">185.220.101[.]42</code>, <code dir="ltr">hxxps://...</code>) לשליחה בטוחה במייל/צ׳אט ללא סכנת לחיצה אקראית.</li>
-<li><strong><code dir="ltr">EDR File Hashes</code></strong>: כל ערכי ה-MD5 / SHA1 / SHA256 שנאספו בטבלאות הנוזקות והראיות לחסימה ב-CrowdStrike / SentinelOne / Defender.</li>
-<li><strong><code dir="ltr">AD Accounts to Reset</code></strong>: רשימת חשבונות המשתמש הנגועים לאיפוס סיסמאות וביטול סשנים ע״י צוות ה-System.</li>
-</ul>
-<ol>
-<li><strong><code dir="ltr">②</code> + <code dir="ltr">③</code> העתקה או שמירה</strong>: לחצו <strong><code dir="ltr">Copy List</code></strong> להעתקה ללוח או <strong><code dir="ltr">Save .txt</code></strong> לשמירת קובץ טקסט תקני.</li>
-</ol>
 <hr class="sop-divider">
-<h2>8. עזרה מובנית בעברית וקיצורי מקלדת חיוניים במשמרת</h2>
-<p>בכל שלב ניתן ללחוץ על כפתור סימן השאלה <strong><code dir="ltr">?</code></strong> בפינה הימנית העליונה (או להקיש <strong><code dir="ltr">F1</code></strong> / <strong><code dir="ltr">Ctrl+/</code></strong>) לפתיחת מדריך ההפעלה המלא בעברית מתוך התוכנה (עובד 100% Offline גם ברשת סגורה).</p>
+<h2>7. עזרה מובנית (<code dir="ltr">?</code> / <code dir="ltr">F1</code>) וקיצורי מקלדת חיוניים למשמרת</h2>
 <figure class="sop-figure"><img src="images/sop_08_help_guide_hebrew.png" alt="מדריך העזרה המובנה בעברית בתוך המערכת"><figcaption>מדריך העזרה המובנה בעברית בתוך המערכת</figcaption></figure>
-<h3>טבלת קיצורי מקלדת לבקר SOC:</h3>
 <div class="table-wrap"><table class="sop-table"><thead><tr>
 <th>קיצור מקלדת</th>
 <th>פעולה במערכת</th>
 <th>מתי משתמשים</th>
 </tr></thead><tbody>
 <tr>
-<td><strong><code dir="ltr">Ctrl + Z</code> / <code dir="ltr">Ctrl + Y</code></strong></td>
-<td>ביטול ושחזור פעולות בטבלה (<code dir="ltr">Undo / Redo</code>)</td>
-<td>שחזור מיידי של שורה שנמחקה בשוגג או ביטול הדבקה מרובה</td>
-</tr>
-<tr>
 <td><strong><code dir="ltr">Ctrl + V</code></strong> <em>(ב-Quick-Add או בשורה/תא)</em></td>
 <td>הדבקת צילום מסך ישירות לשורה (<code dir="ltr">Imgs</code>)</td>
-<td>תיעוד מיידי של צילום מסך מ-EDR / SIEM / Snipping Tool</td>
+<td>תיעוד מיידי של הוכחת EDR / SIEM</td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">Ctrl + Z</code> / <code dir="ltr">Ctrl + Y</code></strong></td>
+<td>ביטול ושחזור פעולות (<code dir="ltr">Undo / Redo</code>)</td>
+<td>שחזור שורה שנמחקה בשוגג או הדבקה מרובה</td>
 </tr>
 <tr>
 <td><strong><code dir="ltr">Ctrl + K</code></strong></td>
-<td>פתיחת חיפוש גלובלי (<code dir="ltr">Spotlight Search</code>)</td>
-<td>בדיקה מהירה האם IP, שרת או משתמש כבר הופיעו בתיק</td>
+<td>חיפוש גלובלי (<code dir="ltr">Spotlight Search</code>)</td>
+<td>בדיקה מהירה אם IP, שרת או משתמש כבר קיימים בתיק</td>
 </tr>
 <tr>
 <td><strong><code dir="ltr">Ctrl + Shift + V</code></strong></td>
 <td>פתיחת חלון <code dir="ltr">AI Extract</code></td>
-<td>הדבקה מהירה של לוג מ-SIEM/EDR לחילוץ אוטומטי</td>
+<td>חילוץ ממצאים אוטומטי מלוג גולמי</td>
 </tr>
 <tr>
-<td><strong><code dir="ltr">Ctrl + S</code></strong></td>
-<td>שמירה אטומית של התיק וסביבת האנליסט</td>
-<td>שמירה יזומה לדיסק (בנוסף לשמירה האוטומטית ברקע)</td>
-</tr>
-<tr>
-<td><strong><code dir="ltr">Ctrl + O</code></strong></td>
-<td>פתיחת תיק אירוע קיים (<code dir="ltr">.fox</code> / <code dir="ltr">.aur</code> / <code dir="ltr">.sqlite</code>)</td>
-<td>טעינת תיק אירוע מכונן הרשת המשותף</td>
-</tr>
-<tr>
-<td><strong><code dir="ltr">Ctrl + N</code></strong></td>
-<td>פתיחת חלון יצירת תיק חדש ובחירת Playbook</td>
-<td>פתיחת אירוע חדש עם רשימת משימות מובנית</td>
+<td><strong><code dir="ltr">Ctrl + S</code> / <code dir="ltr">Ctrl + O</code></strong></td>
+<td>שמירה אטומית / פתיחת תיק קיים</td>
+<td>שמירה שוטפת ופתיחת תיקים בכונן ה-SOC</td>
 </tr>
 <tr>
 <td><strong><code dir="ltr">F1</code> / <code dir="ltr">Ctrl + /</code></strong></td>
-<td>פתיחה וסגירה של מדריך העזרה בעברית</td>
-<td>תזכורת מהירה לתהליכי עבודה ושדות החקירה</td>
-</tr>
-<tr>
-<td><strong><code dir="ltr">Enter</code></strong> <em>(בשורת Quick-Add)</em></td>
-<td>הוספת הממצא לטבלה ואיפוס השורה</td>
-<td>הזנה רציפה ומהירה של מספר אירועים בזה אחר זה</td>
+<td>מדריך העזרה המובנה בעברית (100% אופליין)</td>
+<td>תזכורת מהירה לשדות ותהליכי עבודה</td>
 </tr>
 </tbody></table></div>
-<hr class="sop-divider">
-<h2>9. צ׳ק-ליסט מסכם לבקר SOC במשמרת</h2>
+<h3>צ׳ק-ליסט מהיר לבקר SOC במשמרת:</h3>
 <ul class="sop-checklist">
-<li><span class="chk-box">☐</span> <strong>בתחילת טיפול באירוע:</strong> טענתי את קובץ התיק המשותף ופתחתי/בחרתי <strong>לשונית אנליסט אישית</strong> עם ה-Callsign שלי.</li>
-<li><span class="chk-box">☐</span> <strong>במהלך התחקור:</strong> הזנתי ממצאים דרך <code dir="ltr">Quick-Add</code>, <code dir="ltr">Paste Rows</code> או <code dir="ltr">AI Extract</code> (ובדקתי שאין False Positives לפני האישור).</li>
-<li><span class="chk-box">☐</span> <strong>סימון ויזואלי:</strong> סימנתי <code dir="ltr">Visual ✓</code> על אירועי מפתח בציר הזמן ו-<code dir="ltr">Followup ✓</code> על פריטים שדורשים השלמת בדיקה.</li>
-<li><span class="chk-box">☐</span> <strong>בלימה מהירה:</strong> הפקתי רשימת חסימה מנוטרלת/גולמית דרך <code dir="ltr">Blocklists</code> והעברתי לצוותי החסימה בהתאם להרשאות.</li>
-<li><span class="chk-box">☐</span> <strong>בסיום סבב / החלפת משמרת:</strong> לחצתי על <strong><code dir="ltr">Merge</code></strong> למיזוג הטיוטות שלי אל ה-<code dir="ltr">Master</code> (או תיאמתי מיזוג מול מנהל האירוע), שמרתי (<code dir="ltr">Ctrl+S</code>), והפקתי <strong><code dir="ltr">SitRep</code></strong> בעברית למשמרת הנכנסת.</li>
+<li><span class="chk-box">☐</span> פתחתי את התיק המשותף ובחרתי את הפרופיל שלי (או יצרתי משתמש חדש) בחלון <code dir="ltr">Choose Your User Profile</code>.</li>
+<li><span class="chk-box">☐</span> הזנתי ממצאים דרך <code dir="ltr">Quick-Add</code>, <code dir="ltr">Paste Rows</code> או <code dir="ltr">AI Extract</code> והדבקתי צילומי מסך חשובים (<code dir="ltr">Ctrl+V</code>).</li>
+<li><span class="chk-box">☐</span> סימנתי <code dir="ltr">Visual ✓</code> רק על אירועי מפתח משמעותיים ו-<code dir="ltr">Followup ✓</code> על פריטים הדורשים המשך בדיקה.</li>
+<li><span class="chk-box">☐</span> הפקתי רשימות חסימה נקיות (<code dir="ltr">Blocklists</code>) והעברתי לצוותי ה-FW/EDR/AD.</li>
+<li><span class="chk-box">☐</span> בסיום המשמרת שמרתי (<code dir="ltr">Ctrl+S</code>), עדכנתי את מנהל התיק על טיוטות הממתינות למיזוג, והפקתי <strong><code dir="ltr">SitRep</code></strong> למשמרת הנכנסת.</li>
 </ul>
     </div>
 </body>
