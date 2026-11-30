@@ -31,6 +31,8 @@
     <script src="import.js"></script>
     <script src="export.js"></script>
     <script src="helper_functions.js"></script>
+    <script src="js/customization_studio.js"></script>
+    <script src="js/responder_powertools.js"></script>
     <script src="js/multiplayer_ui.js"></script>
     <script src="js/ai_extractor_ui.js"></script>
     <script src="js/tooltips.js"></script>
@@ -67,10 +69,15 @@
             </div>
         </div>
 
-        <!-- Right: Primary Actions + Preferences + Help -->
+        <!-- Right: Primary Responder Actions + Preferences + Help -->
         <div class="topbar-group topbar-right">
             <button id="btn-draft-filter" class="hig-btn" style="display:none;height:28px;font-size:12px;" onclick="applyWorkspaceFilterPill(active_filter_mode === 'draft' ? 'all' : 'draft')">
                 <span>Drafts Only</span>
+            </button>
+
+            <button id="btn-sitrep-top" class="hig-btn" onclick="openSitRepModal()" title="Generate 1-Click Incident SitRep Briefing">
+                <i class="fa fa-file-alt" style="color:var(--accent-blue);"></i>
+                <span>SitRep</span>
             </button>
 
             <button id="btn-paste-payload" class="hig-btn hig-btn-tinted" data-tooltip-key="btn_paste_payload" onclick="openPastePayloadModal()">
@@ -91,20 +98,20 @@
                 <span id="ai-status-dot" class="prefs-corner-dot"></span>
             </button>
 
-            <button id="btn-help-top" class="hig-icon-btn" data-tooltip-key="btn_help_top" onclick="selectModule(active_module_id === 'help_guide' ? 'timeline' : 'help_guide')" aria-label="Help & Playbook">
+            <button id="btn-help-top" class="hig-icon-btn" data-tooltip-key="btn_help_top" onclick="selectModule(active_module_id === 'help_guide' ? 'overview' : 'help_guide')" aria-label="Help & Playbook">
                 <i class="fa fa-question-circle"></i>
             </button>
         </div>
     </header>
 
-    <!-- Left Popover: Case & File Menu -->
+    <!-- Left Popover: Case, Playbooks & Containment Exports -->
     <div id="aurora-file-menu" class="hig-dropdown-menu">
         <div class="popover-meta-header">
-            <div style="font-weight:600;color:var(--text-primary);font-size:12px;" id="file-menu-case-subtitle">Unsaved Case Buffer</div>
+            <div style="font-weight:600;color:var(--text-primary);font-size:12px;" id="file-menu-case-subtitle">Unsaved Case</div>
         </div>
         <div class="hig-menu-divider"></div>
-        <button class="hig-menu-item" onclick="closeAllPopovers(); newSOD();">
-            <span>New Case</span><span class="hig-kbd">Ctrl+N</span>
+        <button class="hig-menu-item" onclick="closeAllPopovers(); openNewCaseModal();">
+            <span>New Case / IR Playbook…</span><span class="hig-kbd">Ctrl+N</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openSOD();">
             <span>Open Case…</span><span class="hig-kbd">Ctrl+O</span>
@@ -116,6 +123,12 @@
             <span>Save As…</span><span></span>
         </button>
         <div class="hig-menu-divider"></div>
+        <button class="hig-menu-item" onclick="closeAllPopovers(); openSitRepModal();">
+            <span>Generate SitRep Briefing…</span><span></span>
+        </button>
+        <button class="hig-menu-item" onclick="closeAllPopovers(); openBlocklistModal();">
+            <span>Export Blocklists (FW / EDR / AD)…</span><span></span>
+        </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openCasePopup();">
             <span>Case Details, MISP &amp; VT…</span><span></span>
         </button>
@@ -124,9 +137,12 @@
         </button>
     </div>
 
-    <!-- Right Popover: Control Center Settings -->
+    <!-- Right Popover: Control Center & Customization Studio -->
     <div id="aurora-prefs-menu" class="hig-dropdown-menu prefs-popover">
-        <div class="popover-section-title">AI &amp; Integrations</div>
+        <div class="popover-section-title">Customization &amp; AI</div>
+        <button class="hig-menu-item" onclick="closeAllPopovers(); selectModule('studio_settings');">
+            <span><i class="fa fa-palette" style="width:18px;opacity:0.75;"></i> Customize Tabs, Playbooks &amp; Lists…</span>
+        </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openAISettingsModal();">
             <span><i class="fa fa-microchip" style="width:18px;opacity:0.75;"></i> LLM Connection Settings…</span>
         </button>
@@ -170,88 +186,12 @@
     <!-- Global Search Spotlight Results -->
     <div id="global-search-results"></div>
 
-    <!-- Main Body: Collapsible Apple Sidebar + Workspace Canvas -->
+    <!-- Main Body: Customizable Apple Sidebar + Workspace Canvas -->
     <div id="aurora-body">
-
-        <aside id="aurora-sidebar">
-            <div class="sidebar-section">
-                <div class="sidebar-section-label">Investigation</div>
-                <button class="sidebar-item active" data-module="timeline" onclick="selectModule('timeline')">
-                    <span class="sidebar-item-left"><i class="fa fa-clock sidebar-item-icon"></i><span>Timeline</span></span>
-                    <span id="sb-count-timeline" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="investigated_systems" onclick="selectModule('investigated_systems')">
-                    <span class="sidebar-item-left"><i class="fa fa-crosshairs sidebar-item-icon"></i><span>Investigated Systems</span></span>
-                    <span id="sb-count-investigated_systems" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="malware" onclick="selectModule('malware')">
-                    <span class="sidebar-item-left"><i class="fa fa-bug sidebar-item-icon"></i><span>Malware / Tools</span></span>
-                    <span id="sb-count-malware" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="accounts" onclick="selectModule('accounts')">
-                    <span class="sidebar-item-left"><i class="fa fa-user-shield sidebar-item-icon"></i><span>Compromised Accounts</span></span>
-                    <span id="sb-count-accounts" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="network" onclick="selectModule('network')">
-                    <span class="sidebar-item-left"><i class="fa fa-network-wired sidebar-item-icon"></i><span>Network Indicators</span></span>
-                    <span id="sb-count-network" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="exfiltration" onclick="selectModule('exfiltration')">
-                    <span class="sidebar-item-left"><i class="fa fa-cloud-upload-alt sidebar-item-icon"></i><span>Exfiltration</span></span>
-                    <span id="sb-count-exfiltration" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="osint" onclick="selectModule('osint')">
-                    <span class="sidebar-item-left"><i class="fa fa-globe sidebar-item-icon"></i><span>OSINT</span></span>
-                    <span id="sb-count-osint" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="systems" onclick="selectModule('systems')">
-                    <span class="sidebar-item-left"><i class="fa fa-server sidebar-item-icon"></i><span>Systems Inventory</span></span>
-                    <span id="sb-count-systems" class="sidebar-item-count">0</span>
-                </button>
-            </div>
-
-            <div class="sidebar-section">
-                <div class="sidebar-section-label">Reporting &amp; Visuals</div>
-                <button class="sidebar-item" data-module="vis_timeline" onclick="selectModule('vis_timeline')">
-                    <span class="sidebar-item-left"><i class="fa fa-stream sidebar-item-icon"></i><span>Visual Timeline</span></span>
-                </button>
-                <button class="sidebar-item" data-module="lateral" onclick="selectModule('lateral')">
-                    <span class="sidebar-item-left"><i class="fa fa-project-diagram sidebar-item-icon"></i><span>Lateral Movement</span></span>
-                </button>
-                <button class="sidebar-item" data-module="activity" onclick="selectModule('activity')">
-                    <span class="sidebar-item-left"><i class="fa fa-chart-bar sidebar-item-icon"></i><span>Activity Plot</span></span>
-                </button>
-            </div>
-
-            <div class="sidebar-section">
-                <div class="sidebar-section-label">Case Management</div>
-                <button class="sidebar-item" data-module="investigators" onclick="selectModule('investigators')">
-                    <span class="sidebar-item-left"><i class="fa fa-id-badge sidebar-item-icon"></i><span>Investigators</span></span>
-                    <span id="sb-count-investigators" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="evidence" onclick="selectModule('evidence')">
-                    <span class="sidebar-item-left"><i class="fa fa-box-open sidebar-item-icon"></i><span>Evidence Locker</span></span>
-                    <span id="sb-count-evidence" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="actions" onclick="selectModule('actions')">
-                    <span class="sidebar-item-left"><i class="fa fa-tasks sidebar-item-icon"></i><span>Action Items</span></span>
-                    <span id="sb-count-actions" class="sidebar-item-count">0</span>
-                </button>
-                <button class="sidebar-item" data-module="casenotes" onclick="selectModule('casenotes')">
-                    <span class="sidebar-item-left"><i class="fa fa-sticky-note sidebar-item-icon"></i><span>Case Notes</span></span>
-                    <span id="sb-count-casenotes" class="sidebar-item-count">0</span>
-                </button>
-            </div>
-
-            <div class="sidebar-section">
-                <div class="sidebar-section-label">Documentation</div>
-                <button class="sidebar-item" data-module="help_guide" onclick="selectModule('help_guide')">
-                    <span class="sidebar-item-left"><i class="fa fa-book-open sidebar-item-icon"></i><span>Help &amp; Playbook</span></span>
-                </button>
-            </div>
-        </aside>
+        <aside id="aurora-sidebar"></aside>
 
         <main id="workspace-canvas">
+            <div id="quick-add-bar"></div>
             <div id="grid-card-shell">
                 <div id="main"></div>
                 <div id="custom-view-host"></div>
@@ -260,9 +200,7 @@
     </div>
 </div>
 
-<!-- ==========================================================================
-     Modal 1: "+ Add Analyst" Workspace Profile Modal
-     ========================================================================== -->
+<!-- Modal 1: "+ Add Analyst" Workspace Profile -->
 <div id="modal-add-analyst" class="hig-backdrop" onclick="if(event.target===this) closeAddAnalystModal()">
     <div class="hig-modal">
         <div class="hig-modal-header">
@@ -307,9 +245,7 @@
     </div>
 </div>
 
-<!-- ==========================================================================
-     Modal 2: "Merge Work to Master" Diff & Conflict Resolution Drawer
-     ========================================================================== -->
+<!-- Modal 2: "Merge Work to Master" Diff & Conflict Drawer -->
 <div id="modal-merge-review" class="hig-backdrop" onclick="if(event.target===this) closeMergeReviewModal()">
     <div class="hig-modal wide">
         <div class="hig-modal-header">
@@ -330,9 +266,7 @@
     </div>
 </div>
 
-<!-- ==========================================================================
-     Modal 3: Local / Private AI Connection Settings Modal
-     ========================================================================== -->
+<!-- Modal 3: Local / Private AI Settings -->
 <div id="modal-ai-settings" class="hig-backdrop" onclick="if(event.target===this) closeAISettingsModal()">
     <div class="hig-modal">
         <div class="hig-modal-header">
@@ -372,7 +306,7 @@
                         <option value="llama3.1:8b">
                         <option value="qwen2.5-coder:14b">
                         <option value="mistral-nemo:12b">
-                        <option value="deepseek-r1:14b">
+                        <option value="gemini-2.5-flash">
                     </datalist>
                 </div>
                 <div class="hig-field" style="margin-bottom:0;">
@@ -392,9 +326,7 @@
     </div>
 </div>
 
-<!-- ==========================================================================
-     Modal 4: "Paste Payload (AI Extract)" Smart Ingestion Drawer
-     ========================================================================== -->
+<!-- Modal 4: "Paste Payload (AI Extract)" Drawer -->
 <div id="modal-paste-payload" class="hig-backdrop" onclick="if(event.target===this) closePastePayloadModal()">
     <div class="hig-modal xl">
         <div class="hig-modal-header">
@@ -426,11 +358,144 @@
             <div id="payload-staging-preview"></div>
         </div>
         <div class="hig-modal-footer">
-            <span style="font-size:11.5px;color:var(--text-tertiary);">Checked items stage into your active Analyst Workspace with UUIDv7 &amp; attribution ready for Merge review.</span>
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Checked items stage into your active workspace with UUIDv7 &amp; attribution.</span>
             <div style="display:flex;gap:8px;">
                 <button type="button" class="hig-btn" onclick="closePastePayloadModal()">Close</button>
-                <button id="btn-commit-payload-preview" type="button" class="hig-btn hig-btn-primary" style="display:none;" onclick="commitPayloadPreviewToWorkspace()">Add to My Workspace</button>
+                <button id="btn-commit-payload-preview" type="button" class="hig-btn hig-btn-primary" style="display:none;" onclick="commitPayloadPreviewToWorkspace()">Add to Workspace</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 5: 1-Click Executive SitRep Generator -->
+<div id="modal-sitrep" class="hig-backdrop" onclick="if(event.target===this) closeSitRepModal()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">1-Click Incident SitRep Briefing</h3>
+                <p class="hig-modal-subtitle">Ready-to-send status report compiled live from your active case findings. Customize sections in Studio.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div class="hig-segmented">
+                    <button type="button" id="sitrep-btn-he" class="hig-seg-btn active" onclick="setSitRepModalLang('he')">עברית (RTL)</button>
+                    <button type="button" id="sitrep-btn-en" class="hig-seg-btn" onclick="setSitRepModalLang('en')">English (LTR)</button>
+                </div>
+                <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeSitRepModal()">✕</button>
+            </div>
+        </div>
+        <div class="hig-modal-body">
+            <textarea id="sitrep-output-textarea" class="hig-textarea mono" rows="16" style="line-height:1.55;"></textarea>
+        </div>
+        <div class="hig-modal-footer">
+            <button type="button" class="hig-btn" onclick="closeSitRepModal(); selectModule('studio_settings'); setStudioSubTab('sitrep');">Customize SitRep Template…</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="exportSitRepHtmlFile()"><i class="fa fa-file-code"></i> Export HTML Report</button>
+                <button type="button" class="hig-btn hig-btn-primary" onclick="copySitRepNow()"><i class="fa fa-copy"></i> Copy SitRep to Clipboard</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 6: 1-Click Containment & Blocklists -->
+<div id="modal-blocklists" class="hig-backdrop" onclick="if(event.target===this) closeBlocklistModal()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Containment &amp; Blocklist Export Pack</h3>
+                <p class="hig-modal-subtitle">Deduplicated indicator lists formatted for Firewall EDLs, EDR hash blocking, Active Directory resets, and safe sharing.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeBlocklistModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div id="blocklist-seg-bar" class="hig-segmented" style="margin-bottom:12px;width:100%;justify-content:space-between;">
+                <button type="button" class="hig-seg-btn active" data-bmode="fw_raw" style="flex:1;" onclick="setBlocklistMode('fw_raw')">Firewall IPs &amp; Domains (Raw)</button>
+                <button type="button" class="hig-seg-btn" data-bmode="defanged" style="flex:1;" onclick="setBlocklistMode('defanged')">Defanged IOCs ([.])</button>
+                <button type="button" class="hig-seg-btn" data-bmode="edr_hashes" style="flex:1;" onclick="setBlocklistMode('edr_hashes')">EDR File Hashes</button>
+                <button type="button" class="hig-seg-btn" data-bmode="ad_accounts" style="flex:1;" onclick="setBlocklistMode('ad_accounts')">AD Accounts to Reset</button>
+            </div>
+            <textarea id="blocklist-output-textarea" class="hig-textarea mono" rows="12"></textarea>
+        </div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Automatically deduplicates indicators across all workspace rows.</span>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="closeBlocklistModal()">Close</button>
+                <button type="button" class="hig-btn hig-btn-primary" onclick="copyBlocklistNow()"><i class="fa fa-copy"></i> Copy List</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 7: New Case + IR Playbook Scenario Picker -->
+<div id="modal-new-case" class="hig-backdrop" onclick="if(event.target===this) closeNewCaseModal()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Start New Case or Apply IR Playbook</h3>
+                <p class="hig-modal-subtitle">Choose an incident scenario template to pre-populate your team's IR checklist (editable in Customization Studio).</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeNewCaseModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div class="hig-field-grid">
+                <div class="hig-field">
+                    <label class="hig-label">Case ID</label>
+                    <input id="new-case-id-input" class="hig-input mono" type="text" placeholder="INC-2026-001">
+                </div>
+                <div class="hig-field">
+                    <label class="hig-label">Client / Business Unit</label>
+                    <input id="new-case-client-input" class="hig-input" type="text" placeholder="e.g. Finance Production">
+                </div>
+            </div>
+            <label class="hig-label" style="margin-bottom:8px;">Select Incident Playbook Template</label>
+            <div id="new-case-templates-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;"></div>
+        </div>
+        <div class="hig-modal-footer">
+            <button type="button" class="hig-btn" onclick="closeNewCaseModal(); selectModule('studio_settings'); setStudioSubTab('templates');">Edit Templates…</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn hig-btn-tinted" onclick="confirmCreateNewCaseWithTemplate(true)">Add Playbook Tasks to Current Case</button>
+                <button type="button" class="hig-btn hig-btn-primary" onclick="confirmCreateNewCaseWithTemplate(false)">Create Fresh Case</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 8: Paste Multi-Row Table (Excel / Splunk / Sentinel) -->
+<div id="modal-paste-rows" class="hig-backdrop" onclick="if(event.target===this) closeClipboardTablePasteModal()">
+    <div class="hig-modal">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Paste Rows from Excel / SIEM</h3>
+                <p class="hig-modal-subtitle">Paste tab-separated (Excel/Sentinel/Splunk) or CSV rows directly into the current table.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeClipboardTablePasteModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <textarea id="paste-rows-textarea" class="hig-textarea mono" rows="9" placeholder="Paste rows copied from Excel, KQL, Splunk, or CSV here…"></textarea>
+        </div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Hosts are auto-added to Systems Inventory.</span>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="closeClipboardTablePasteModal()">Cancel</button>
+                <button type="button" class="hig-btn hig-btn-primary" onclick="commitClipboardTablePaste()">Insert Rows</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 9: Host / Entity Pivot Dossier -->
+<div id="modal-entity-dossier" class="hig-backdrop" onclick="if(event.target===this) closeEntityDossier()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <h3 id="dossier-entity-title" class="hig-modal-title mono-cell" style="font-size:15px;">Host Dossier</h3>
+                <p class="hig-modal-subtitle">Unified cross-tab footprint across Timeline, Triage Verdicts, Malware, and Exfiltration.</p>
+            </div>
+            <button class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeEntityDossier()">✕</button>
+        </div>
+        <div id="dossier-entity-body" class="hig-modal-body"></div>
+        <div class="hig-modal-footer">
+            <span></span>
+            <button type="button" class="hig-btn hig-btn-primary" onclick="closeEntityDossier()">Done</button>
         </div>
     </div>
 </div>
@@ -441,11 +506,13 @@
 
 <script type="text/javascript">
     $(function () {
+        // Load customizable tabs, playbook templates & dropdown dictionaries first
+        if (typeof loadStudioConfig === 'function') loadStudioConfig();
+
         // Initialize w2ui canvas layout & grids
         $('#main').w2layout(config.main_layout);
         w2ui.main_layout.content('main', $().w2grid(config.grd_timeline));
 
-        // Initialize all remaining Aurora module grids & forms in memory
         $().w2grid(config.grd_investigated_systems);
         $().w2grid(config.grd_investigators);
         $().w2grid(config.grd_evidence);
@@ -462,13 +529,18 @@
         $().w2layout(config.popup_layout);
         $().w2form(config.case_form);
 
-        // Wire controllers, tooltips, AI config & multiplayer workspace state
         registerComponents();
         if (typeof initAISubsystem === 'function') initAISubsystem();
         if (typeof initInfoTooltips === 'function') initInfoTooltips();
 
+        // Restore crash-proof local autosave session if present
+        restoreCrashRecoverySnapshot();
         loadActiveWorkspaceIntoGrids();
         startAutoSave();
+
+        // Open configured default startup view (Case Overview Dashboard by default)
+        var startMod = (window.auroraStudioConfig && window.auroraStudioConfig.startupModule) || 'overview';
+        selectModule(startMod);
     });
 </script>
 

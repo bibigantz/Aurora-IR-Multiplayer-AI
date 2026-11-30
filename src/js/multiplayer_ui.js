@@ -158,7 +158,17 @@
 
         syncPrefsPopoverUI();
 
-        // Update Sidebar Counts — ONLY display badge when count > 0 (zero clutter on empty tabs!)
+        window.updateSidebarNonZeroCounts();
+        if (active_module_id === 'overview' && typeof renderCaseOverviewDashboard === 'function') {
+            var cHost = document.getElementById('custom-view-host');
+            if (cHost) renderCaseOverviewDashboard(cHost);
+        }
+        if (typeof renderQuickAddBar === 'function') {
+            renderQuickAddBar();
+        }
+    };
+
+    window.updateSidebarNonZeroCounts = function () {
         var countMap = {
             timeline: (case_data.timeline || []).length,
             investigated_systems: (case_data.investigated_systems || []).length,

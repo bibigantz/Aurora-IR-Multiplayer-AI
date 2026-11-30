@@ -123,6 +123,7 @@ var config = {
         recordHeight: 32,
         show: Object.assign({}, CLEAN_GRID_SHOW),
         menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
             { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' }
         ],
         columns: [
@@ -189,6 +190,7 @@ var config = {
         recordHeight: 32,
         show: Object.assign({}, CLEAN_GRID_SHOW),
         menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
             { id: 'to_tl', text: 'Send First Compromise to Timeline', icon: 'fa fa-clock' },
             { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' }
         ],
@@ -242,6 +244,7 @@ var config = {
         recordHeight: 32,
         show: Object.assign({}, CLEAN_GRID_SHOW),
         menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
             { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' },
             { id: 'to_hosts', text: 'Promote Host to Investigated Systems', icon: 'fa fa-bullseye' },
             { id: 'to_tl', text: 'Send Creation Time to Timeline', icon: 'fa fa-clock' },
@@ -313,6 +316,7 @@ var config = {
         recordHeight: 32,
         show: Object.assign({}, CLEAN_GRID_SHOW),
         menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
             { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' }
         ],
         columns: [
@@ -551,6 +555,7 @@ var config = {
         recordHeight: 32,
         show: Object.assign({}, CLEAN_GRID_SHOW),
         menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
             { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' }
         ],
         columns: [

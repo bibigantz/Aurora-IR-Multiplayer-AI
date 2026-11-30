@@ -133,6 +133,71 @@ function syncAllChanges() {
     if (typeof updateMultiplayerChrome === 'function') {
         updateMultiplayerChrome();
     }
+    scheduleCrashRecoverySave();
+}
+
+var _recoverySaveTimer = null;
+
+function getCrashRecoveryFilePath() {
+    try {
+        var remote = require('electron').remote;
+        return require('path').join(remote.app.getPath('userData'), 'aurora_session_recovery.json');
+    } catch (_) {
+        return null;
+    }
+}
+
+function scheduleCrashRecoverySave() {
+    if (_recoverySaveTimer) clearTimeout(_recoverySaveTimer);
+    _recoverySaveTimer = setTimeout(saveCrashRecoverySnapshot, 650);
+}
+
+function saveCrashRecoverySnapshot() {
+    try {
+        var payload = JSON.stringify({
+            savedAt: new Date().toISOString(),
+            currentfile: currentfile || '',
+            active_workspace_id: active_workspace_id || 'master',
+            master_direct_edit: !!master_direct_edit,
+            master_case_data: master_case_data,
+            analyst_shards: analyst_shards
+        });
+        var fpath = getCrashRecoveryFilePath();
+        if (fpath) {
+            require('fs').writeFileSync(fpath, payload, 'utf8');
+        } else {
+            localStorage.setItem('aurora_session_recovery', payload);
+        }
+    } catch (_) {}
+}
+
+function restoreCrashRecoverySnapshot() {
+    try {
+        var raw = null;
+        var fpath = getCrashRecoveryFilePath();
+        var fs = fpath ? require('fs') : null;
+        if (fpath && fs.existsSync(fpath)) {
+            raw = fs.readFileSync(fpath, 'utf8');
+        } else {
+            raw = localStorage.getItem('aurora_session_recovery');
+        }
+        if (!raw) return false;
+        var snap = JSON.parse(raw);
+        if (!snap || !snap.master_case_data) return false;
+
+        master_case_data = persistenceEngine.migrateCaseData(snap.master_case_data, data_template);
+        if (typeof applyStudioDictionariesToCase === 'function') applyStudioDictionariesToCase();
+        analyst_shards = snap.analyst_shards || {};
+        active_workspace_id = snap.active_workspace_id || 'master';
+        master_direct_edit = snap.master_direct_edit !== undefined ? snap.master_direct_edit : true;
+        if (snap.currentfile && fs && fs.existsSync(snap.currentfile)) {
+            currentfile = snap.currentfile;
+            updateMasterMtimeTracker();
+        }
+        return true;
+    } catch (_) {
+        return false;
+    }
 }
 
 /**
@@ -194,6 +259,7 @@ function loadActiveWorkspaceIntoGrids() {
     if (typeof updateMultiplayerChrome === 'function') {
         updateMultiplayerChrome();
     }
+    scheduleCrashRecoverySave();
 }
 
 /**
@@ -375,23 +441,13 @@ function updateSODFile(preserveCurrentDrafts) {
 }
 
 /**
- * Create a clean new engagement case
+ * Opens New Case modal with customizable IR Playbook Scenario Templates
  */
 function newSOD() {
-    w2confirm('Create a new Case Engagement? Unsaved changes in the current session will be cleared.', function btn(answer) {
-        if (answer === 'Yes') {
-            master_case_data = persistenceEngine.migrateCaseData(data_template, data_template);
-            analyst_shards = {};
-            active_workspace_id = 'master';
-            currentfile = "";
-            _lastMasterMtimeMs = 0;
-            loadActiveWorkspaceIntoGrids();
-            selectModule('timeline');
-            if (typeof showAuroraToast === 'function') {
-                showAuroraToast('Created new non-locking Aurora Case');
-            }
-        }
-    });
+    if (typeof openNewCaseModal === 'function') {
+        openNewCaseModal();
+        return;
+    }
 }
 
 function saveSOD(forceSaveAs) {
@@ -654,11 +710,10 @@ function updateSystems(event) {
 
 function cleanup() {
     try {
-        if (currentfile) {
-            syncAllChanges();
-            if (active_workspace_id !== 'master' && analyst_shards[active_workspace_id]) {
-                persistenceEngine.saveAnalystShardToDisk(currentfile, analyst_shards[active_workspace_id], 'app_exit');
-            }
+        syncAllChanges();
+        saveCrashRecoverySnapshot();
+        if (currentfile && active_workspace_id !== 'master' && analyst_shards[active_workspace_id]) {
+            persistenceEngine.saveAnalystShardToDisk(currentfile, analyst_shards[active_workspace_id], 'app_exit');
         }
     } catch (_) {}
     const remote = require('electron').remote;

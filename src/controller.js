@@ -27,13 +27,19 @@ function selectModule(moduleId) {
 
     var mainEl = document.getElementById('main');
     var customHost = document.getElementById('custom-view-host');
+    var qaBar = document.getElementById('quick-add-bar');
 
-    if (moduleId === 'help_guide') {
+    if (moduleId === 'overview' || moduleId === 'help_guide' || moduleId === 'studio_settings') {
+        if (qaBar) qaBar.style.display = 'none';
         if (mainEl) mainEl.style.display = 'none';
         if (customHost) {
             customHost.style.display = 'block';
             customHost.scrollTop = 0;
-            if (typeof renderBuiltInHelpPage === 'function') {
+            if (moduleId === 'overview' && typeof renderCaseOverviewDashboard === 'function') {
+                renderCaseOverviewDashboard(customHost);
+            } else if (moduleId === 'studio_settings' && typeof renderCustomizationStudio === 'function') {
+                renderCustomizationStudio(customHost);
+            } else if (moduleId === 'help_guide' && typeof renderBuiltInHelpPage === 'function') {
                 renderBuiltInHelpPage(customHost);
             }
         }
@@ -42,6 +48,9 @@ function selectModule(moduleId) {
 
     if (customHost) customHost.style.display = 'none';
     if (mainEl) mainEl.style.display = 'block';
+    if (typeof renderQuickAddBar === 'function') {
+        renderQuickAddBar();
+    }
 
     propagateDropdownLookups();
 
@@ -140,11 +149,17 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
         }
     };
 
-    // Whenever an inline edit completes, sync workspace delta badge automatically
+    // Whenever an inline edit completes, auto-link hosts into Systems Inventory & sync delta
     var origOnChange = gridObj.onChange;
     gridObj.onChange = function (event) {
         if (origOnChange) origOnChange(event);
         event.onComplete = function () {
+            try {
+                var colObj = gridObj.columns[event.column];
+                if (colObj && (colObj.field === 'event_host' || colObj.field === 'hostname') && event.value_new && typeof ensureHostInSystemsInventory === 'function') {
+                    ensureHostInSystemsInventory(event.value_new);
+                }
+            } catch (_) {}
             syncAllChanges();
             gridObj.refresh();
         };
@@ -205,10 +220,12 @@ registerComponents = function () {
 
     // Context Menus
     w2ui.grd_timeline.onMenuClick = function (event) {
-        if (event.menuItem.id === 'duplicate') {
-            w2ui.grd_timeline.save();
-            var src = w2ui.grd_timeline.get(event.recid);
-            if (!src) return;
+        w2ui.grd_timeline.save();
+        var src = w2ui.grd_timeline.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'dossier') {
+            openEntityDossier(src.event_host || src.event_source_host);
+        } else if (event.menuItem.id === 'duplicate') {
             w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
                 date_time: src.date_time,
                 event_host: src.event_host,
@@ -228,7 +245,9 @@ registerComponents = function () {
         w2ui.grd_investigated_systems.save();
         var src = w2ui.grd_investigated_systems.get(event.recid);
         if (!src) return;
-        if (event.menuItem.id === 'to_tl') {
+        if (event.menuItem.id === 'dossier') {
+            openEntityDossier(src.hostname);
+        } else if (event.menuItem.id === 'to_tl') {
             w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
                 event_host: src.hostname,
                 event_data: src.summary,
@@ -254,6 +273,9 @@ registerComponents = function () {
         var src = w2ui.grd_malware.get(event.recid);
         if (!src) return;
         switch (event.menuItem.id) {
+            case 'dossier':
+                openEntityDossier(src.hostname || src.text);
+                break;
             case 'duplicate':
                 w2ui.grd_malware.add(createStampedRecord(w2ui.grd_malware, {
                     hostname: src.hostname,

@@ -833,6 +833,21 @@ html, body {
     flex-direction: column;
 }
 
+/* Quick-Add Single-Line Bar */
+#quick-add-bar {
+    display: none;
+    align-items: center;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    border: var(--border-hairline);
+}
+
+#quick-add-bar > * + * {
+    margin-left: 7px;
+}
+
 #grid-card-shell {
     flex: 1;
     min-height: 0;

@@ -1,0 +1,748 @@
+/**
+ * Aurora IR — Management & Customization Studio (`customization_studio.js`)
+ *
+ * Allows IR leads and teams to customize everything in one clean studio:
+ *   1. Sidebar Tabs (show/hide, custom Hebrew/English labels, display order, default startup view)
+ *   2. IR Playbook Scenario Templates (Ransomware, BEC, AD Intrusion, Web Exploit + custom templates)
+ *   3. Forensic Dropdown Taxonomies (Event Types, System Roles, Verdicts, Kill Chain, Task Types/Statuses)
+ *   4. SitRep & Organization Branding + Export/Import Team Config JSON
+ *
+ * Persists in Electron `userData/aurora_studio_config.json` + `localStorage` fallback.
+ * Strictly ES2018 compatible for Electron 4 (Chromium 69 / Node 10) and Node 24+.
+ */
+
+(function () {
+    'use strict';
+
+    var STORAGE_KEY = 'aurora_studio_config_v1';
+    var _studioTab = 'tabs';
+    var _selectedTemplateIdx = 0;
+    var _selectedDictKey = 'event_types';
+
+    var DEFAULT_TABS_CONFIG = [
+        { id: 'overview', section: 'investigation', icon: 'fa-compass', labelEn: 'Case Overview', labelHe: 'תמונת מצב (Overview)', visible: true },
+        { id: 'timeline', section: 'investigation', icon: 'fa-clock', labelEn: 'Timeline', labelHe: 'ציר זמן (Timeline)', visible: true, countId: 'sb-count-timeline' },
+        { id: 'investigated_systems', section: 'investigation', icon: 'fa-crosshairs', labelEn: 'Investigated Systems', labelHe: 'מערכות נחקרות', visible: true, countId: 'sb-count-investigated_systems' },
+        { id: 'malware', section: 'investigation', icon: 'fa-bug', labelEn: 'Malware / Tools', labelHe: 'נוזקות וכלים', visible: true, countId: 'sb-count-malware' },
+        { id: 'accounts', section: 'investigation', icon: 'fa-user-shield', labelEn: 'Compromised Accounts', labelHe: 'חשבונות שנפרצו', visible: true, countId: 'sb-count-accounts' },
+        { id: 'network', section: 'investigation', icon: 'fa-network-wired', labelEn: 'Network Indicators', labelHe: 'אינדיקטורים רשתיים', visible: true, countId: 'sb-count-network' },
+        { id: 'exfiltration', section: 'investigation', icon: 'fa-cloud-upload-alt', labelEn: 'Exfiltration', labelHe: 'זליגת מידע', visible: true, countId: 'sb-count-exfiltration' },
+        { id: 'osint', section: 'investigation', icon: 'fa-globe', labelEn: 'OSINT', labelHe: 'מודיעין גלוי (OSINT)', visible: true, countId: 'sb-count-osint' },
+        { id: 'systems', section: 'investigation', icon: 'fa-server', labelEn: 'Systems Inventory', labelHe: 'מצאי מערכות', visible: true, countId: 'sb-count-systems' },
+        { id: 'vis_timeline', section: 'reporting', icon: 'fa-stream', labelEn: 'Visual Timeline', labelHe: 'ציר זמן ויזואלי', visible: true },
+        { id: 'lateral', section: 'reporting', icon: 'fa-project-diagram', labelEn: 'Lateral Movement', labelHe: 'גרף תנועה רוחבית', visible: true },
+        { id: 'activity', section: 'reporting', icon: 'fa-chart-bar', labelEn: 'Activity Plot', labelHe: 'התפלגות שעות פעילות', visible: true },
+        { id: 'actions', section: 'management', icon: 'fa-tasks', labelEn: 'Action Items', labelHe: 'משימות (Action Items)', visible: true, countId: 'sb-count-actions' },
+        { id: 'casenotes', section: 'management', icon: 'fa-sticky-note', labelEn: 'Case Notes', labelHe: 'יומן חקירה והערות', visible: true, countId: 'sb-count-casenotes' },
+        { id: 'evidence', section: 'management', icon: 'fa-box-open', labelEn: 'Evidence Locker', labelHe: 'ארון ראיות', visible: true, countId: 'sb-count-evidence' },
+        { id: 'investigators', section: 'management', icon: 'fa-id-badge', labelEn: 'Investigators', labelHe: 'צוות חוקרים', visible: true, countId: 'sb-count-investigators' },
+        { id: 'help_guide', section: 'docs', icon: 'fa-book-open', labelEn: 'Help & Playbook', labelHe: 'עזרה ופק"ל IR', visible: true }
+    ];
+
+    var DEFAULT_TEMPLATES = [
+        {
+            id: 'tpl_ransomware',
+            name: 'אירוע כופרה / Ransomware Outbreak',
+            color: '#FF3B30',
+            summaryPrefix: 'חקירת התפרצות כופרה — זיהוי מקור החדירה (Patient Zero), בלימת תנועה רוחבית והערכת היקף הצפנה וזליגה.',
+            tasks: [
+                { task_type: 'Checkpoint', task: 'בידוד מיידי (Network Containment) ב-EDR לשרתים ותחנות נגועות', status: 'In Progress' },
+                { task_type: 'Analysis', task: 'איסוף זיכרון (RAM) וטריאז\' KAPE לפני כיבוי מערכות קריטיות', status: 'Assigned' },
+                { task_type: 'Analysis', task: 'איתור Patient Zero ווקטור חדירה ראשוני (VPN / RDP / Exploit / Phishing)', status: 'Assigned' },
+                { task_type: 'Checkpoint', task: 'חסימת כתובות C2, כלי שליטה מרחוק (AnyDesk/ScreenConnect) וכלי העלאה (Rclone/WinSCP) ב-FW', status: 'Assigned' },
+                { task_type: 'Checkpoint', task: 'בדיקת שלמות גיבויים (Immutable Backups) ואיפוס כפול לחשבון KRBTGT במידת הצורך', status: 'Assigned' },
+                { task_type: 'Deliverable', task: 'הפקת דוח תמונת מצב (SitRep) ראשוני להנהלה ולגורמי IT', status: 'Assigned' }
+            ]
+        },
+        {
+            id: 'tpl_bec',
+            name: 'פריצת דוא"ל וענן / BEC & M365 Compromise',
+            color: '#FF9500',
+            summaryPrefix: 'חשד להשתלטות על תיבות דוא"ל / זהות ארגונית בענן (M365 / Entra ID).',
+            tasks: [
+                { task_type: 'Checkpoint', task: 'איפוס סיסמה וביטול כלל הסשנים הפעילים (Revoke Refresh Tokens) למשתמשים שנפגעו', status: 'In Progress' },
+                { task_type: 'Analysis', task: 'בדיקת חוקי העברה אוטומטיים בתיבה (Inbox Forwarding / RSS Rules) והסרתם', status: 'Assigned' },
+                { task_type: 'Analysis', task: 'בדיקת אפליקציות OAuth / Enterprise Apps חשודות ומכשירי MFA חדשים שנרשמו', status: 'Assigned' },
+                { task_type: 'Analysis', task: 'ניתוח Unified Audit Logs ולוגי התחברות (Sign-in Logs / Impossible Travel)', status: 'Assigned' },
+                { task_type: 'Deliverable', task: 'בדיקת חשיפת מידע רגיש או ניסיונות הונאת תשלומים מול לקוחות/ספקים', status: 'Assigned' }
+            ]
+        },
+        {
+            id: 'tpl_ad_lateral',
+            name: 'תנועה רוחבית והסלמת הרשאות ב-Active Directory',
+            color: '#AF52DE',
+            summaryPrefix: 'זיהוי פעילות חשודה בבקרי דומיין (DC), חשד ל-Credential Dumping ותנועה רוחבית.',
+            tasks: [
+                { task_type: 'Analysis', task: 'איסוף לוגי Security ו-Sysmon מבקרי הדומיין (EventID 4624, 4672, 4688, 4698, 4768, 4769, 7045)', status: 'In Progress' },
+                { task_type: 'Analysis', task: 'חיפוש עדויות ל-LSASS Dump, DCSync או שימוש ב-PsExec / WMI / WinRM', status: 'Assigned' },
+                { task_type: 'Checkpoint', task: 'סקירת כל החשבונות שנוספו לקבוצות Domain Admins / Enterprise Admins / Backup Operators', status: 'Assigned' },
+                { task_type: 'Checkpoint', task: 'הקשחת חשבונות שירות (Service Accounts) ובדיקת Kerberoasting', status: 'Assigned' }
+            ]
+        },
+        {
+            id: 'tpl_web_exploit',
+            name: 'חדירה לשרת חשוף לאינטרנט / Webshell & Edge Exploit',
+            color: '#007AFF',
+            summaryPrefix: 'ניצול חולשה בשרת חיצוני / DMZ והתקנת Webshell או תהליך זדוני.',
+            tasks: [
+                { task_type: 'Checkpoint', task: 'הגבלת גישה חיצונית / הפעלת חוק WAF לחסימת וקטור התקיפה', status: 'In Progress' },
+                { task_type: 'Analysis', task: 'סריקת תיקיות Webroot לאיתור קובצי Webshell (aspx/php/jsp) ובדיקת חותמות זמן', status: 'Assigned' },
+                { task_type: 'Analysis', task: 'ניתוח תהליכי משנה של שרת ה-Web (כגון w3wp.exe -> cmd.exe / powershell.exe)', status: 'Assigned' },
+                { task_type: 'Analysis', task: 'בדיקת לוגי Access של השרת לזיהוי כתובות IP תוקפות ונפח תגובות יוצאות', status: 'Assigned' }
+            ]
+        }
+    ];
+
+    function getDefaultStudioConfig() {
+        return {
+            version: 1,
+            uiLabelLang: 'en', // 'en' or 'he' for sidebar navigation labels
+            startupModule: 'overview',
+            quickAddVisible: true,
+            orgName: 'IR & Cyber Defense Team',
+            sitrepClassification: 'TLP:AMBER+STRICT',
+            sitrepDefaultLang: 'he',
+            sitrepSections: {
+                summary: true,
+                hosts: true,
+                accounts: true,
+                malware: true,
+                network: true,
+                timeline: true,
+                actions: true
+            },
+            tabs: JSON.parse(JSON.stringify(DEFAULT_TABS_CONFIG)),
+            templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+            dictionaries: {
+                event_types: (data_template.event_types || []).map(function (x) { return x.text; }),
+                system_types: (data_template.system_types || []).map(function (x) { return x.text; }),
+                verdicts: (data_template.verdicts || []).map(function (x) { return x.text; }),
+                killchain: (data_template.killchain || []).map(function (x) { return x.text; }),
+                task_types: (data_template.task_types || []).map(function (x) { return x.text; }),
+                status: (data_template.status || []).map(function (x) { return x.text; })
+            }
+        };
+    }
+
+    function getDiskConfigPath() {
+        try {
+            var remote = require('electron').remote;
+            var path = require('path');
+            return path.join(remote.app.getPath('userData'), 'aurora_studio_config.json');
+        } catch (_) {
+            return null;
+        }
+    }
+
+    window.auroraStudioConfig = getDefaultStudioConfig();
+
+    function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    window.loadStudioConfig = function () {
+        var defaults = getDefaultStudioConfig();
+        var loaded = null;
+        try {
+            var diskPath = getDiskConfigPath();
+            if (diskPath) {
+                var fs = require('fs');
+                if (fs.existsSync(diskPath)) {
+                    loaded = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
+                }
+            }
+            if (!loaded) {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) loaded = JSON.parse(raw);
+            }
+        } catch (_) {}
+
+        if (loaded && typeof loaded === 'object') {
+            window.auroraStudioConfig = Object.assign({}, defaults, loaded);
+            window.auroraStudioConfig.sitrepSections = Object.assign({}, defaults.sitrepSections, loaded.sitrepSections || {});
+            window.auroraStudioConfig.dictionaries = Object.assign({}, defaults.dictionaries, loaded.dictionaries || {});
+            // Ensure any new default tabs exist in saved config
+            if (Array.isArray(loaded.tabs)) {
+                var existingIds = {};
+                for (var i = 0; i < loaded.tabs.length; i++) existingIds[loaded.tabs[i].id] = true;
+                for (var d = 0; d < DEFAULT_TABS_CONFIG.length; d++) {
+                    if (!existingIds[DEFAULT_TABS_CONFIG[d].id]) {
+                        window.auroraStudioConfig.tabs.unshift(JSON.parse(JSON.stringify(DEFAULT_TABS_CONFIG[d])));
+                    }
+                }
+            } else {
+                window.auroraStudioConfig.tabs = defaults.tabs;
+            }
+            if (!Array.isArray(window.auroraStudioConfig.templates) || window.auroraStudioConfig.templates.length === 0) {
+                window.auroraStudioConfig.templates = defaults.templates;
+            }
+        } else {
+            window.auroraStudioConfig = defaults;
+        }
+
+        applyStudioDictionariesToCase();
+        renderCustomizableSidebar();
+    };
+
+    window.saveStudioConfig = function (silent) {
+        try {
+            var str = JSON.stringify(window.auroraStudioConfig, null, 2);
+            localStorage.setItem(STORAGE_KEY, str);
+            var diskPath = getDiskConfigPath();
+            if (diskPath) {
+                require('fs').writeFileSync(diskPath, str, 'utf8');
+            }
+        } catch (_) {}
+        applyStudioDictionariesToCase();
+        renderCustomizableSidebar();
+        if (!silent && typeof showAuroraToast === 'function') {
+            showAuroraToast('Saved customization settings');
+        }
+    };
+
+    /**
+     * Push customized taxonomy dictionaries into `data_template`, `master_case_data`, `case_data`, and live w2ui grids
+     */
+    window.applyStudioDictionariesToCase = function () {
+        var dicts = (window.auroraStudioConfig && window.auroraStudioConfig.dictionaries) || {};
+        var keys = ['event_types', 'system_types', 'verdicts', 'killchain', 'task_types', 'status'];
+        for (var k = 0; k < keys.length; k++) {
+            var key = keys[k];
+            var arr = dicts[key];
+            if (!Array.isArray(arr) || arr.length === 0) continue;
+            var formatted = arr.map(function (txt, idx) { return { id: idx + 1, text: String(txt) }; });
+            data_template[key] = formatted;
+            if (typeof master_case_data === 'object' && master_case_data) master_case_data[key] = formatted;
+            if (typeof case_data === 'object' && case_data) case_data[key] = formatted;
+        }
+
+        // Update live grid editable dropdowns if w2ui grids are already mounted
+        if (typeof w2ui === 'object' && w2ui.grd_timeline) {
+            try {
+                if (config.grd_timeline.columns[1].editable) config.grd_timeline.columns[1].editable.items = data_template.event_types;
+                if (config.grd_timeline.columns[5].editable) config.grd_timeline.columns[5].editable.items = data_template.killchain;
+                if (config.grd_investigated_systems.columns[1].editable) config.grd_investigated_systems.columns[1].editable.items = data_template.verdicts;
+                if (config.grd_investigated_systems.columns[4].editable) config.grd_investigated_systems.columns[4].editable.items = data_template.status;
+                if (config.grd_systems.columns[2].editable) config.grd_systems.columns[2].editable.items = data_template.system_types;
+                if (config.grd_actions.columns[1].editable) config.grd_actions.columns[1].editable.items = data_template.task_types;
+                if (config.grd_actions.columns[2].editable) config.grd_actions.columns[2].editable.items = data_template.status;
+                if (lockedByMe && typeof deactivateReadOnly === 'function') {
+                    deactivateReadOnly();
+                }
+            } catch (_) {}
+        }
+    };
+
+    /**
+     * Dynamically render `#aurora-sidebar` based on user's customized tab visibility, order & language!
+     */
+    window.renderCustomizableSidebar = function () {
+        var sb = document.getElementById('aurora-sidebar');
+        if (!sb) return;
+
+        var cfg = window.auroraStudioConfig || getDefaultStudioConfig();
+        var useHe = cfg.uiLabelLang === 'he';
+        var sectionsOrder = [
+            { key: 'investigation', titleEn: 'Investigation', titleHe: 'חקירה וממצאים' },
+            { key: 'reporting', titleEn: 'Visuals & Analysis', titleHe: 'תצוגות וגרפים' },
+            { key: 'management', titleEn: 'Case Management', titleHe: 'ניהול האירוע' },
+            { key: 'docs', titleEn: 'Documentation', titleHe: 'תיעוד ועזרה' }
+        ];
+
+        var html = '<div style="flex:1;overflow-y:auto;overflow-x:hidden;">';
+        for (var s = 0; s < sectionsOrder.length; s++) {
+            var sec = sectionsOrder[s];
+            var secTabs = (cfg.tabs || []).filter(function (t) { return t.visible !== false && t.section === sec.key; });
+            if (secTabs.length === 0) continue;
+
+            html += '<div class="sidebar-section">' +
+                '<div class="sidebar-section-label">' + esc(useHe ? sec.titleHe : sec.titleEn) + '</div>';
+
+            for (var i = 0; i < secTabs.length; i++) {
+                var t = secTabs[i];
+                var label = t.customLabel || (useHe ? t.labelHe : t.labelEn);
+                var isAct = (typeof active_module_id !== 'undefined' && active_module_id === t.id);
+                html += '<button class="sidebar-item ' + (isAct ? 'active' : '') + '" data-module="' + esc(t.id) + '" onclick="selectModule(\'' + esc(t.id) + '\')">' +
+                    '<span class="sidebar-item-left"><i class="fa ' + esc(t.icon) + ' sidebar-item-icon"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(label) + '</span></span>' +
+                    (t.countId ? '<span id="' + esc(t.countId) + '" class="sidebar-item-count">0</span>' : '') +
+                    '</button>';
+            }
+            html += '</div>';
+        }
+        html += '</div>';
+
+        // Pinned subtle bottom studio entry — the clean, intuitive home for Management & Customization!
+        var studioActive = (typeof active_module_id !== 'undefined' && active_module_id === 'studio_settings');
+        html += '<div class="sidebar-footer" style="padding-top:8px;margin-top:8px;border-top:var(--border-hairline);">' +
+            '<button class="sidebar-item ' + (studioActive ? 'active' : '') + '" data-module="studio_settings" onclick="selectModule(\'studio_settings\')">' +
+            '  <span class="sidebar-item-left"><i class="fa fa-sliders-h sidebar-item-icon"></i><span>' + (useHe ? 'ניהול והתאמה אישית' : 'Customize & Templates') + '</span></span>' +
+            '</button>' +
+            '</div>';
+
+        sb.innerHTML = html;
+
+        if (typeof updateSidebarNonZeroCounts === 'function') {
+            updateSidebarNonZeroCounts();
+        }
+    };
+
+    /* ======================================================================
+       Management & Customization Studio Full-Page View (`studio_settings`)
+       ====================================================================== */
+
+    window.setStudioSubTab = function (sub) {
+        _studioTab = sub || 'tabs';
+        var host = document.getElementById('custom-view-host');
+        if (host && active_module_id === 'studio_settings') {
+            renderCustomizationStudio(host);
+        }
+    };
+
+    window.renderCustomizationStudio = function (container) {
+        if (!container) return;
+        var cfg = window.auroraStudioConfig;
+
+        var html = '<div class="help-page-wrap">' +
+            '<div class="help-hero" style="padding:18px 22px;margin-bottom:16px;">' +
+            '  <div>' +
+            '    <div style="display:flex;align-items:center;margin-bottom:4px;">' +
+            '      <span class="hig-pill hig-pill-blue" style="margin-right:6px;">Customization Studio</span>' +
+            '      <span style="font-size:12px;color:var(--text-tertiary);">Tailor Aurora to your IR team\'s exact workflow</span>' +
+            '    </div>' +
+            '    <h2 style="margin:0;font-size:20px;letter-spacing:-0.02em;">Management, Templates &amp; Workspace Customization</h2>' +
+            '  </div>' +
+            '  <div style="display:flex;align-items:center;">' +
+            '    <button type="button" class="hig-btn" style="margin-right:6px;" onclick="importTeamConfigJSON()"><i class="fa fa-upload"></i> Import Config</button>' +
+            '    <button type="button" class="hig-btn" style="margin-right:6px;" onclick="exportTeamConfigJSON()"><i class="fa fa-download"></i> Export Team Config</button>' +
+            '    <button type="button" class="hig-btn hig-btn-subtle" style="color:var(--accent-red-text);" onclick="resetStudioToDefaults()">Reset Defaults</button>' +
+            '  </div>' +
+            '</div>' +
+
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
+            '  <div class="hig-segmented">' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'tabs' ? 'active' : '') + '" onclick="setStudioSubTab(\'tabs\')">1. Sidebar Tabs &amp; UI</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'templates' ? 'active' : '') + '" onclick="setStudioSubTab(\'templates\')">2. IR Playbook Templates (' + cfg.templates.length + ')</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'dictionaries' ? 'active' : '') + '" onclick="setStudioSubTab(\'dictionaries\')">3. Dropdowns &amp; Taxonomy</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'sitrep' ? 'active' : '') + '" onclick="setStudioSubTab(\'sitrep\')">4. SitRep &amp; Team Branding</button>' +
+            '  </div>' +
+            '  <button type="button" class="hig-btn" onclick="selectModule(\'overview\')">Done</button>' +
+            '</div>';
+
+        if (_studioTab === 'tabs') {
+            html += renderStudioTabsPane(cfg);
+        } else if (_studioTab === 'templates') {
+            html += renderStudioTemplatesPane(cfg);
+        } else if (_studioTab === 'dictionaries') {
+            html += renderStudioDictionariesPane(cfg);
+        } else if (_studioTab === 'sitrep') {
+            html += renderStudioSitRepPane(cfg);
+        }
+
+        html += '</div>';
+        container.innerHTML = html;
+    };
+
+    function renderStudioTabsPane(cfg) {
+        var rows = cfg.tabs.map(function (t, idx) {
+            var currentDisplay = t.customLabel || (cfg.uiLabelLang === 'he' ? t.labelHe : t.labelEn);
+            return '<tr>' +
+                '<td style="width:65px;text-align:center;"><input type="checkbox" ' + (t.visible !== false ? 'checked' : '') + ' onchange="toggleTabVisibility(' + idx + ', this.checked)"></td>' +
+                '<td style="width:170px;font-weight:600;"><i class="fa ' + esc(t.icon) + '" style="width:18px;color:var(--text-tertiary);"></i> ' + esc(t.labelEn) + '</td>' +
+                '<td><input class="hig-input" style="height:28px;font-size:12.5px;" value="' + esc(t.customLabel || '') + '" placeholder="Default: ' + esc(currentDisplay) + '" onchange="updateTabCustomLabel(' + idx + ', this.value)"></td>' +
+                '<td style="width:110px;text-align:right;">' +
+                '  <button type="button" class="hig-btn" style="height:25px;padding:0 7px;" onclick="moveStudioTab(' + idx + ', -1)">↑</button>' +
+                '  <button type="button" class="hig-btn" style="height:25px;padding:0 7px;" onclick="moveStudioTab(' + idx + ', 1)">↓</button>' +
+                '</td>' +
+                '</tr>';
+        }).join('');
+
+        return '<div class="help-doc-card full">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:12px;">' +
+            '  <div>' +
+            '    <h3 style="margin:0 0 3px;">Sidebar Navigation, Labels &amp; Startup Behavior</h3>' +
+            '    <p style="margin:0;font-size:12.5px;">Hide unused modules so your analysts only see relevant tabs, rename tabs to your team\'s terminology, or switch sidebar language.</p>' +
+            '  </div>' +
+            '  <div style="display:flex;align-items:center;gap:12px;">' +
+            '    <div><span style="font-size:11.5px;color:var(--text-secondary);margin-right:6px;">Sidebar Labels:</span>' +
+            '      <div class="hig-segmented">' +
+            '        <button type="button" class="hig-seg-btn ' + (cfg.uiLabelLang === 'en' ? 'active' : '') + '" onclick="setSidebarLabelLang(\'en\')">English</button>' +
+            '        <button type="button" class="hig-seg-btn ' + (cfg.uiLabelLang === 'he' ? 'active' : '') + '" onclick="setSidebarLabelLang(\'he\')">עברית</button>' +
+            '      </div>' +
+            '    </div>' +
+            '    <div><span style="font-size:11.5px;color:var(--text-secondary);margin-right:6px;">Startup View:</span>' +
+            '      <select class="hig-select" style="width:155px;height:28px;padding:2px 8px;display:inline-block;" onchange="setStartupModulePref(this.value)">' +
+            '        <option value="overview" ' + (cfg.startupModule === 'overview' ? 'selected' : '') + '>Case Overview</option>' +
+            '        <option value="timeline" ' + (cfg.startupModule === 'timeline' ? 'selected' : '') + '>Timeline</option>' +
+            '      </select>' +
+            '    </div>' +
+            '    <label style="font-size:12px;display:inline-flex;align-items:center;cursor:pointer;">' +
+            '      <input type="checkbox" ' + (cfg.quickAddVisible !== false ? 'checked' : '') + ' onchange="toggleQuickAddPref(this.checked)" style="margin-right:5px;"> Show Quick-Add Bar' +
+            '    </label>' +
+            '  </div>' +
+            '</div>' +
+            '<table class="glossary-table">' +
+            '  <thead><tr><th style="text-align:center;">Visible</th><th>Module</th><th>Custom Display Name (Optional Override)</th><th style="text-align:right;">Order</th></tr></thead>' +
+            '  <tbody>' + rows + '</tbody>' +
+            '</table>' +
+            '</div>';
+    }
+
+    function renderStudioTemplatesPane(cfg) {
+        if (_selectedTemplateIdx >= cfg.templates.length) _selectedTemplateIdx = 0;
+        var tpl = cfg.templates[_selectedTemplateIdx];
+
+        var listHtml = cfg.templates.map(function (item, idx) {
+            var active = idx === _selectedTemplateIdx;
+            return '<button type="button" class="sidebar-item ' + (active ? 'active' : '') + '" style="margin-bottom:4px;" onclick="selectStudioTemplate(' + idx + ')">' +
+                '<span class="sidebar-item-left"><span class="workspace-tab-dot" style="background:' + esc(item.color || '#007AFF') + '"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(item.name) + '</span></span>' +
+                '<span class="hig-pill hig-pill-neutral" style="font-size:10px;">' + (item.tasks ? item.tasks.length : 0) + '</span>' +
+                '</button>';
+        }).join('');
+
+        var editorHtml = '';
+        if (tpl) {
+            var taskRows = (tpl.tasks || []).map(function (tk, tIdx) {
+                return '<div style="display:grid;grid-template-columns:145px 1fr 125px 34px;gap:8px;margin-bottom:6px;align-items:center;">' +
+                    '<input class="hig-input" style="height:29px;font-size:12px;" value="' + esc(tk.task_type || 'Analysis') + '" onchange="updateTemplateTaskField(' + tIdx + ', \'task_type\', this.value)" placeholder="Category">' +
+                    '<input class="hig-input" style="height:29px;font-size:12.5px;" value="' + esc(tk.task || '') + '" onchange="updateTemplateTaskField(' + tIdx + ', \'task\', this.value)" placeholder="Action item description…">' +
+                    '<input class="hig-input" style="height:29px;font-size:12px;" value="' + esc(tk.status || 'Assigned') + '" onchange="updateTemplateTaskField(' + tIdx + ', \'status\', this.value)" placeholder="Status">' +
+                    '<button type="button" class="hig-btn" style="height:29px;padding:0;color:var(--accent-red-text);" onclick="removeTemplateTaskRow(' + tIdx + ')">✕</button>' +
+                    '</div>';
+            }).join('');
+
+            editorHtml =
+                '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
+                '  <h3 style="margin:0;">Edit Playbook Template</h3>' +
+                '  <div style="display:flex;gap:6px;">' +
+                '    <button type="button" class="hig-btn hig-btn-tinted" onclick="applyPlaybookTemplateToCurrentCase(' + _selectedTemplateIdx + ')">Apply to Current Case Now</button>' +
+                '    <button type="button" class="hig-btn" style="color:var(--accent-red-text);" onclick="deleteStudioTemplate(' + _selectedTemplateIdx + ')">Delete</button>' +
+                '  </div>' +
+                '</div>' +
+                '<div class="hig-field-grid">' +
+                '  <div class="hig-field"><label class="hig-label">Template Name</label><input class="hig-input" value="' + esc(tpl.name) + '" onchange="updateStudioTemplateMeta(\'name\', this.value)"></div>' +
+                '  <div class="hig-field"><label class="hig-label">Accent Color (Hex)</label><input class="hig-input mono" value="' + esc(tpl.color || '#007AFF') + '" onchange="updateStudioTemplateMeta(\'color\', this.value)"></div>' +
+                '</div>' +
+                '<div class="hig-field"><label class="hig-label">Default Case Summary Prefix</label><input class="hig-input" value="' + esc(tpl.summaryPrefix || '') + '" onchange="updateStudioTemplateMeta(\'summaryPrefix\', this.value)"></div>' +
+                '<div style="margin-top:10px;">' +
+                '  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+                '    <label class="hig-label">Pre-Loaded Action Items Checklist (' + (tpl.tasks ? tpl.tasks.length : 0) + ')</label>' +
+                '    <button type="button" class="hig-btn" style="height:26px;font-size:12px;" onclick="addTemplateTaskRow()">+ Add Checklist Task</button>' +
+                '  </div>' +
+                taskRows +
+                '</div>';
+        }
+
+        return '<div style="display:grid;grid-template-columns:270px 1fr;gap:16px;">' +
+            '<div class="help-doc-card" style="padding:14px;">' +
+            '  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+            '    <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">SCENARIO TEMPLATES</span>' +
+            '    <button type="button" class="hig-btn hig-btn-primary" style="height:25px;padding:0 9px;font-size:11.5px;" onclick="createNewStudioTemplate()">+ New</button>' +
+            '  </div>' +
+            listHtml +
+            '</div>' +
+            '<div class="help-doc-card">' + editorHtml + '</div>' +
+            '</div>';
+    }
+
+    function renderStudioDictionariesPane(cfg) {
+        var dictLabels = {
+            event_types: 'Timeline Event Types',
+            system_types: 'System Roles / Asset Types',
+            verdicts: 'Host Compromise Verdicts',
+            killchain: 'Kill Chain Phases',
+            task_types: 'Action Item Categories',
+            status: 'Task & Analysis Statuses'
+        };
+        var items = (cfg.dictionaries && cfg.dictionaries[_selectedDictKey]) || [];
+
+        var navBtns = Object.keys(dictLabels).map(function (k) {
+            return '<button type="button" class="sidebar-item ' + (_selectedDictKey === k ? 'active' : '') + '" style="margin-bottom:4px;" onclick="selectStudioDict(\'' + k + '\')">' +
+                '<span>' + esc(dictLabels[k]) + '</span>' +
+                '<span class="hig-pill hig-pill-neutral" style="font-size:10px;">' + ((cfg.dictionaries[k] || []).length) + '</span>' +
+                '</button>';
+        }).join('');
+
+        var pillsHtml = items.map(function (val, idx) {
+            return '<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-radius:8px;background:var(--bg-window);border:var(--border-hairline);margin-bottom:6px;">' +
+                '<input class="hig-input" style="height:27px;width:280px;background:#fff;" value="' + esc(val) + '" onchange="renameDictEntry(' + idx + ', this.value)">' +
+                '<button type="button" class="hig-btn" style="height:26px;color:var(--accent-red-text);" onclick="removeDictEntry(' + idx + ')">Remove</button>' +
+                '</div>';
+        }).join('');
+
+        return '<div style="display:grid;grid-template-columns:260px 1fr;gap:16px;">' +
+            '<div class="help-doc-card" style="padding:14px;">' +
+            '  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:10px;">DROPDOWN LISTS</div>' +
+            navBtns +
+            '</div>' +
+            '<div class="help-doc-card">' +
+            '  <h3 style="margin:0 0 4px;">' + esc(dictLabels[_selectedDictKey]) + '</h3>' +
+            '  <p style="margin:0 0 12px;font-size:12.5px;">Add your organization\'s EDR tools, cloud platforms, verdicts, or custom workflow statuses. Changes immediately update grid dropdowns.</p>' +
+            '  <div style="display:flex;gap:8px;margin-bottom:14px;">' +
+            '    <input id="new-dict-item-input" class="hig-input" placeholder="Add new dropdown option (e.g. CrowdStrike, AWS EC2, Contained)…" onkeydown="if(event.key===\'Enter\') addDictEntry()">' +
+            '    <button type="button" class="hig-btn hig-btn-primary" onclick="addDictEntry()">+ Add Option</button>' +
+            '  </div>' +
+            pillsHtml +
+            '</div>' +
+            '</div>';
+    }
+
+    function renderStudioSitRepPane(cfg) {
+        var sec = cfg.sitrepSections || {};
+        var checkRow = function (key, label) {
+            return '<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--bg-window);border:var(--border-hairline);cursor:pointer;">' +
+                '<input type="checkbox" ' + (sec[key] !== false ? 'checked' : '') + ' onchange="toggleSitrepSectionPref(\'' + key + '\', this.checked)">' +
+                '<span>' + esc(label) + '</span></label>';
+        };
+
+        return '<div class="help-doc-card full">' +
+            '<h3 style="margin:0 0 4px;">Executive SitRep &amp; Team Branding</h3>' +
+            '<p style="margin:0 0 14px;font-size:12.5px;">Configure default headers, TLP classification markings, and sections included when generating 1-click SitRep briefings.</p>' +
+            '<div class="hig-field-grid">' +
+            '  <div class="hig-field"><label class="hig-label">IR Team / Organization Name</label><input class="hig-input" value="' + esc(cfg.orgName || '') + '" onchange="updateSitrepBranding(\'orgName\', this.value)"></div>' +
+            '  <div class="hig-field"><label class="hig-label">Classification / TLP Banner</label><input class="hig-input mono" value="' + esc(cfg.sitrepClassification || '') + '" onchange="updateSitrepBranding(\'sitrepClassification\', this.value)"></div>' +
+            '</div>' +
+            '<div class="hig-field">' +
+            '  <label class="hig-label">Default SitRep Language</label>' +
+            '  <div class="hig-segmented" style="width:240px;">' +
+            '    <button type="button" class="hig-seg-btn ' + (cfg.sitrepDefaultLang === 'he' ? 'active' : '') + '" style="flex:1;" onclick="updateSitrepBranding(\'sitrepDefaultLang\', \'he\')">עברית (HE)</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (cfg.sitrepDefaultLang === 'en' ? 'active' : '') + '" style="flex:1;" onclick="updateSitrepBranding(\'sitrepDefaultLang\', \'en\')">English (EN)</button>' +
+            '  </div>' +
+            '</div>' +
+            '<label class="hig-label" style="margin-bottom:8px;">Included SitRep Sections</label>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">' +
+            checkRow('summary', 'Executive Summary & Scope') +
+            checkRow('hosts', 'Infected & Accessed Hosts') +
+            checkRow('accounts', 'Compromised Accounts') +
+            checkRow('malware', 'Malware & File Hashes') +
+            checkRow('network', 'Network C2 & IP/Domain IOCs') +
+            checkRow('timeline', 'Key Timeline Milestones') +
+            checkRow('actions', 'Open Action Items & Blockers') +
+            '</div>' +
+            '</div>';
+    }
+
+    /* Studio Mutation Handlers */
+    window.toggleTabVisibility = function (idx, vis) {
+        window.auroraStudioConfig.tabs[idx].visible = !!vis;
+        saveStudioConfig(true);
+    };
+
+    window.updateTabCustomLabel = function (idx, val) {
+        window.auroraStudioConfig.tabs[idx].customLabel = String(val || '').trim();
+        saveStudioConfig();
+    };
+
+    window.moveStudioTab = function (idx, delta) {
+        var arr = window.auroraStudioConfig.tabs;
+        var target = idx + delta;
+        if (target < 0 || target >= arr.length) return;
+        var tmp = arr[idx];
+        arr[idx] = arr[target];
+        arr[target] = tmp;
+        saveStudioConfig(true);
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.setSidebarLabelLang = function (lang) {
+        window.auroraStudioConfig.uiLabelLang = lang === 'he' ? 'he' : 'en';
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.setStartupModulePref = function (mod) {
+        window.auroraStudioConfig.startupModule = mod;
+        saveStudioConfig();
+    };
+
+    window.toggleQuickAddPref = function (checked) {
+        window.auroraStudioConfig.quickAddVisible = !!checked;
+        saveStudioConfig();
+        if (typeof renderQuickAddBar === 'function') renderQuickAddBar();
+    };
+
+    window.selectStudioTemplate = function (idx) {
+        _selectedTemplateIdx = idx;
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.createNewStudioTemplate = function () {
+        window.auroraStudioConfig.templates.push({
+            id: 'tpl_custom_' + Date.now(),
+            name: 'Custom Incident Playbook',
+            color: '#00C7BE',
+            summaryPrefix: 'Custom IR investigation playbook.',
+            tasks: [
+                { task_type: 'Checkpoint', task: 'Verify initial alert scope and affected assets', status: 'In Progress' },
+                { task_type: 'Analysis', task: 'Collect endpoint triage and network logs', status: 'Assigned' }
+            ]
+        });
+        _selectedTemplateIdx = window.auroraStudioConfig.templates.length - 1;
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.deleteStudioTemplate = function (idx) {
+        if (window.auroraStudioConfig.templates.length <= 1) {
+            showAuroraToast('Keep at least one template in library');
+            return;
+        }
+        window.auroraStudioConfig.templates.splice(idx, 1);
+        _selectedTemplateIdx = 0;
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.updateStudioTemplateMeta = function (field, val) {
+        var tpl = window.auroraStudioConfig.templates[_selectedTemplateIdx];
+        if (!tpl) return;
+        tpl[field] = val;
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.addTemplateTaskRow = function () {
+        var tpl = window.auroraStudioConfig.templates[_selectedTemplateIdx];
+        if (!tpl) return;
+        if (!Array.isArray(tpl.tasks)) tpl.tasks = [];
+        tpl.tasks.push({ task_type: 'Analysis', task: '', status: 'Assigned' });
+        saveStudioConfig(true);
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.updateTemplateTaskField = function (tIdx, field, val) {
+        var tpl = window.auroraStudioConfig.templates[_selectedTemplateIdx];
+        if (tpl && tpl.tasks && tpl.tasks[tIdx]) {
+            tpl.tasks[tIdx][field] = val;
+            saveStudioConfig(true);
+        }
+    };
+
+    window.removeTemplateTaskRow = function (tIdx) {
+        var tpl = window.auroraStudioConfig.templates[_selectedTemplateIdx];
+        if (tpl && tpl.tasks) {
+            tpl.tasks.splice(tIdx, 1);
+            saveStudioConfig(true);
+            renderCustomizationStudio(document.getElementById('custom-view-host'));
+        }
+    };
+
+    window.selectStudioDict = function (key) {
+        _selectedDictKey = key;
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.addDictEntry = function () {
+        var inp = document.getElementById('new-dict-item-input');
+        var val = inp ? inp.value.trim() : '';
+        if (!val) return;
+        var list = window.auroraStudioConfig.dictionaries[_selectedDictKey];
+        if (list.indexOf(val) === -1) {
+            list.push(val);
+            saveStudioConfig();
+            renderCustomizationStudio(document.getElementById('custom-view-host'));
+        }
+    };
+
+    window.renameDictEntry = function (idx, val) {
+        var clean = String(val || '').trim();
+        if (!clean) return;
+        window.auroraStudioConfig.dictionaries[_selectedDictKey][idx] = clean;
+        saveStudioConfig();
+    };
+
+    window.removeDictEntry = function (idx) {
+        var list = window.auroraStudioConfig.dictionaries[_selectedDictKey];
+        if (list.length <= 1) return;
+        list.splice(idx, 1);
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.updateSitrepBranding = function (field, val) {
+        window.auroraStudioConfig[field] = val;
+        saveStudioConfig();
+        if (field === 'sitrepDefaultLang') {
+            renderCustomizationStudio(document.getElementById('custom-view-host'));
+        }
+    };
+
+    window.toggleSitrepSectionPref = function (key, checked) {
+        window.auroraStudioConfig.sitrepSections[key] = !!checked;
+        saveStudioConfig(true);
+    };
+
+    window.exportTeamConfigJSON = function () {
+        try {
+            var remote = require('electron').remote;
+            var selected = remote.dialog.showSaveDialog({
+                title: 'Export Aurora Team Configuration Preset',
+                defaultPath: 'Aurora_Team_Config.json',
+                filters: [{ name: 'JSON Config', extensions: ['json'] }]
+            });
+            var target = normalizeDialogPath(selected);
+            if (!target) return;
+            require('fs').writeFileSync(target, JSON.stringify(window.auroraStudioConfig, null, 2), 'utf8');
+            showAuroraToast('Exported Team Configuration JSON');
+        } catch (err) {
+            w2alert('Export failed: ' + err.message);
+        }
+    };
+
+    window.importTeamConfigJSON = function () {
+        try {
+            var remote = require('electron').remote;
+            var selected = remote.dialog.showOpenDialog({
+                title: 'Import Aurora Team Configuration Preset',
+                filters: [{ name: 'JSON Config', extensions: ['json'] }]
+            });
+            var chosen = normalizeDialogPath(selected);
+            if (!chosen) return;
+            var parsed = JSON.parse(require('fs').readFileSync(chosen, 'utf8'));
+            window.auroraStudioConfig = Object.assign(getDefaultStudioConfig(), parsed);
+            saveStudioConfig();
+            renderCustomizationStudio(document.getElementById('custom-view-host'));
+            showAuroraToast('Imported Team Configuration Preset');
+        } catch (err) {
+            w2alert('Invalid configuration JSON: ' + err.message);
+        }
+    };
+
+    window.resetStudioToDefaults = function () {
+        w2confirm('Reset all custom tabs, templates, and dropdown dictionaries back to factory defaults?', function (ans) {
+            if (ans === 'Yes') {
+                window.auroraStudioConfig = getDefaultStudioConfig();
+                saveStudioConfig();
+                renderCustomizationStudio(document.getElementById('custom-view-host'));
+            }
+        });
+    };
+
+    window.applyPlaybookTemplateToCurrentCase = function (tplIdx) {
+        var tpl = window.auroraStudioConfig.templates[tplIdx];
+        if (!tpl) return;
+        syncAllChanges();
+        var author = getActiveAnalystProfile();
+        var tasks = tpl.tasks || [];
+        for (var i = 0; i < tasks.length; i++) {
+            w2ui.grd_actions.add(createStampedRecord(w2ui.grd_actions, {
+                date_added: Date.now(),
+                date_due: Date.now(),
+                task_type: tasks[i].task_type || 'Analysis',
+                task: tasks[i].task,
+                status: tasks[i].status || 'Assigned',
+                owner: author.callsign !== 'MASTER' ? author.callsign : ''
+            }));
+        }
+        if (tpl.summaryPrefix && !master_case_data.summary) {
+            master_case_data.summary = tpl.summaryPrefix;
+            case_data.summary = tpl.summaryPrefix;
+        }
+        syncAllChanges();
+        showAuroraToast('Loaded ' + tasks.length + ' playbook tasks from "' + tpl.name + '"');
+    };
+})();
