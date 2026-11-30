@@ -106,6 +106,11 @@ var MODULE_TO_GRID = {
 
 function selectModule(moduleId) {
     if (!moduleId) return;
+    if (moduleId === 'studio_settings' && typeof requireCaseOwner === 'function') {
+        if (!requireCaseOwner('open Customization Studio & Templates', function () { selectModule('studio_settings'); })) {
+            return;
+        }
+    }
     auroraShowLoadingBar();
 
     var prevWasGrid = ['overview', 'help_guide', 'studio_settings', 'vis_timeline', 'lateral', 'activity'].indexOf(active_module_id) === -1;

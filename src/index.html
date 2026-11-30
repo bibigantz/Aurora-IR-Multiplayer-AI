@@ -38,6 +38,7 @@
     <script src="js/ai_extractor_ui.js"></script>
     <script src="js/row_attachments.js"></script>
     <script src="js/undo_history.js"></script>
+    <script src="js/case_rbac.js"></script>
     <script src="js/tooltips.js"></script>
     <script src="js/help_guide.js"></script>
 </head>
@@ -103,6 +104,11 @@
                 <i class="fa fa-redo"></i>
             </button>
 
+            <button id="btn-owner-badge" class="hig-btn" style="height:26px;font-size:11.5px;padding:0 8px;" onclick="openOwnerRbacModal()" title="Case Owner &amp; User Privileges">
+                <i class="fa fa-crown" style="color:#FF9500;"></i>
+                <span id="owner-badge-text">Set Owner</span>
+            </button>
+
             <button id="btn-theme-toggle" class="hig-icon-btn" onclick="toggleAuroraTheme()" title="Toggle Dark / Light Mode" aria-label="Toggle Dark Mode">
                 <i id="theme-toggle-icon" class="fa fa-moon"></i>
             </button>
@@ -155,6 +161,10 @@
     <!-- Right Popover: Control Center & Customization Studio -->
     <div id="aurora-prefs-menu" class="hig-dropdown-menu prefs-popover">
         <div class="popover-section-title">Customization &amp; AI</div>
+        <button class="hig-menu-item" onclick="closeAllPopovers(); openOwnerRbacModal();">
+            <span><i class="fa fa-crown" style="width:18px;color:#FF9500;"></i> Case Owner &amp; User Privileges…</span>
+            <span id="prefs-owner-pill" class="hig-pill hig-pill-neutral">Unassigned</span>
+        </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); selectModule('studio_settings');">
             <span><i class="fa fa-palette" style="width:18px;opacity:0.75;"></i> Customize Tabs, Playbooks &amp; Lists…</span>
         </button>
@@ -249,14 +259,25 @@
                     <input id="analyst-callsign-input" class="hig-input mono" type="text" maxlength="8" placeholder="DANA" oninput="this.dataset.manual='true'">
                 </div>
             </div>
-            <div class="hig-field">
-                <label class="hig-label">Investigation Role</label>
-                <select id="analyst-role-select" class="hig-select">
-                    <option value="Lead Incident Responder">Lead Incident Responder</option>
-                    <option value="Host Forensics Analyst">Host Forensics Analyst</option>
-                    <option value="Malware & Reverse Engineering">Malware &amp; Reverse Engineering</option>
-                    <option value="Network & Threat Intelligence">Network &amp; Threat Intelligence</option>
-                </select>
+            <div class="hig-field-grid">
+                <div class="hig-field">
+                    <label class="hig-label">Investigation Role</label>
+                    <select id="analyst-role-select" class="hig-select">
+                        <option value="Lead Incident Responder">Lead Incident Responder</option>
+                        <option value="Host Forensics Analyst">Host Forensics Analyst</option>
+                        <option value="Malware & Reverse Engineering">Malware &amp; Reverse Engineering</option>
+                        <option value="Network & Threat Intelligence">Network &amp; Threat Intelligence</option>
+                        <option value="SOC Tier 1 / Triage">SOC Tier 1 / Triage</option>
+                        <option value="Management / Observer">Management / Observer</option>
+                    </select>
+                </div>
+                <div class="hig-field">
+                    <label class="hig-label">User Privilege Level</label>
+                    <select id="analyst-privilege-select" class="hig-select">
+                        <option value="analyst">⚡ SOC Analyst (Edit Own Workspace)</option>
+                        <option value="viewer">👁 Read-Only Viewer (No Edits)</option>
+                    </select>
+                </div>
             </div>
             <div class="hig-field" style="margin-bottom:0;">
                 <label class="hig-label">Attribution Color Badge</label>
@@ -671,6 +692,46 @@
         <div style="margin-top:12px;display:flex;align-items:center;background:rgba(28,28,32,0.9);color:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;">
             <span id="lightbox-caption-text" style="margin-right:14px;"></span>
             <button type="button" class="hig-btn" style="height:24px;font-size:11.5px;" onclick="closeRowImageLightbox()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 14: Case Owner & User Privileges Manager -->
+<div id="modal-owner-rbac" class="hig-backdrop" onclick="if(event.target===this) closeOwnerRbacModal()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title"><i class="fa fa-crown" style="color:#FF9500;margin-right:6px;"></i>Case Owner &amp; User Privileges</h3>
+                <p class="hig-modal-subtitle">Only the single Case Owner can modify case settings, delete users, change privileges, merge to Master, or alter Studio.</p>
+            </div>
+            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeOwnerRbacModal()">✕</button>
+        </div>
+        <div id="owner-rbac-body" class="hig-modal-body"></div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Owner PIN is stored as a salted SHA-256 hash inside the case file.</span>
+            <button type="button" class="hig-btn hig-btn-primary" onclick="closeOwnerRbacModal()">Done</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 15: Case Owner PIN Unlock Prompt -->
+<div id="modal-owner-unlock" class="hig-backdrop" style="z-index:9500;" onclick="if(event.target===this) closeOwnerUnlockModal()">
+    <div class="hig-modal" style="max-width:420px;">
+        <div class="hig-modal-header">
+            <h3 class="hig-modal-title"><i class="fa fa-lock" style="color:#FF9500;margin-right:6px;"></i>Case Owner Required</h3>
+            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeOwnerUnlockModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <p id="owner-unlock-reason" style="margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);"></p>
+            <div class="hig-field" style="margin-bottom:6px;">
+                <label class="hig-label">Owner Admin PIN / Passphrase</label>
+                <input id="owner-unlock-pin-input" type="password" class="hig-input mono" placeholder="Enter Owner PIN…" onkeydown="if(event.key==='Enter') submitOwnerUnlockPin()">
+            </div>
+            <div id="owner-unlock-error" style="font-size:12px;color:var(--accent-red-text);min-height:18px;"></div>
+        </div>
+        <div class="hig-modal-footer">
+            <button type="button" class="hig-btn" onclick="closeOwnerUnlockModal()">Cancel</button>
+            <button type="button" class="hig-btn hig-btn-primary" onclick="submitOwnerUnlockPin()"><i class="fa fa-unlock"></i> Unlock Admin Mode</button>
         </div>
     </div>
 </div>

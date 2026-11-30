@@ -885,6 +885,11 @@
     }
 
     window.confirmCreateNewCaseWithTemplate = function (applyToExistingOnly) {
+        if (!applyToExistingOnly && typeof requireCaseOwner === 'function') {
+            if (!requireCaseOwner('create a fresh case and replace current data', function () { window.confirmCreateNewCaseWithTemplate(false); })) {
+                return;
+            }
+        }
         if (applyToExistingOnly && _selectedNewCaseTplIdx < 0) {
             showAuroraToast('Click one of the Playbook Templates above first');
             return;

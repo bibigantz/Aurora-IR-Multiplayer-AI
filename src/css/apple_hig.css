@@ -2706,3 +2706,11 @@ html[data-theme="green"] .row-att-dropzone {
     background: #F4FBF6;
     border-color: #A6DFBF;
 }
+
+/* Case Owner & RBAC Manager Card */
+.rbac-owner-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: var(--border-hairline);
+}

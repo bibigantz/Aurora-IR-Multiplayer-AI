@@ -114,6 +114,9 @@
        ====================================================================== */
 
     window.openAISettingsModal = function () {
+        if (typeof requireCaseOwner === 'function' && !requireCaseOwner('configure AI / LLM connection settings', window.openAISettingsModal)) {
+            return;
+        }
         initAISubsystem();
         var modal = document.getElementById('modal-ai-settings');
         if (!modal) return;

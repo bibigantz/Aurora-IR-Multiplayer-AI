@@ -110,16 +110,23 @@
                     '<span>Master</span>' + lockMark +
                     '</button>';
 
+                var canDeleteUsers = typeof isOwnerSessionActive === 'function' ? isOwnerSessionActive() : true;
                 for (var a = 0; a < allAnalysts.length; a++) {
                     var prof = allAnalysts[a];
                     var shard = analyst_shards[prof.id];
                     var draftCount = shard ? persistenceEngine.countStagedChanges(shard) : 0;
                     var isActive = active_workspace_id === prof.id;
+                    var isViewer = prof.privilege === 'viewer';
+                    var roleIcon = isViewer ? '<i class="fa fa-eye" style="font-size:10px;opacity:0.65;margin-right:3px;" title="Read-Only Viewer"></i>' : '';
+                    var delBtn = canDeleteUsers
+                        ? '<span style="opacity:0.45;font-size:11px;margin-left:4px;" title="Delete user (Owner only)" onclick="event.stopPropagation(); removeAnalystWorkspaceTab(\'' + esc(prof.id) + '\')">×</span>'
+                        : '';
                     html += '<button class="workspace-tab ' + (isActive ? 'active' : '') + '" data-tooltip-key="tab_analyst" onclick="switchWorkspaceTab(\'' + esc(prof.id) + '\')">' +
                         '<span class="workspace-tab-dot" style="background:' + esc(prof.color || '#34C759') + '"></span>' +
+                        roleIcon +
                         '<span>' + esc(prof.name) + '</span>' +
                         (draftCount > 0 ? '<span class="workspace-tab-count">' + draftCount + '</span>' : '') +
-                        '<span style="opacity:0.45;font-size:11px;margin-left:4px;" title="Remove workspace tab" onclick="event.stopPropagation(); removeAnalystWorkspaceTab(\'' + esc(prof.id) + '\')">×</span>' +
+                        delBtn +
                         '</button>';
                 }
             }
@@ -127,6 +134,7 @@
             html += '<button class="workspace-add-btn" id="btn-add-analyst" data-tooltip-key="btn_add_analyst" onclick="openAddAnalystModal()">+ Analyst</button>';
             tabsEl.innerHTML = html;
         }
+        if (typeof updateOwnerChromeBadge === 'function') updateOwnerChromeBadge();
 
         // Only display Merge & Drafts Filter when analysts actually exist
         var activeDraftCount = 0;
@@ -193,6 +201,9 @@
     };
 
     window.toggleMasterDirectEdit = function () {
+        if (typeof requireCaseOwner === 'function' && !requireCaseOwner('lock or unlock Master direct editing', window.toggleMasterDirectEdit)) {
+            return;
+        }
         syncAllChanges();
         master_direct_edit = !master_direct_edit;
         loadActiveWorkspaceIntoGrids();
@@ -200,6 +211,9 @@
 
     window.removeAnalystWorkspaceTab = function (analystId) {
         if (!analystId || analystId === 'master') return;
+        if (typeof requireCaseOwner === 'function' && !requireCaseOwner('delete a user from this case', function () { window.removeAnalystWorkspaceTab(analystId); })) {
+            return;
+        }
         var shard = analyst_shards[analystId];
         var drafts = shard ? persistenceEngine.countStagedChanges(shard) : 0;
         var doRemove = function () {
@@ -336,14 +350,17 @@
         var name = document.getElementById('analyst-name-input').value.trim();
         var callsign = document.getElementById('analyst-callsign-input').value.trim();
         var role = document.getElementById('analyst-role-select').value;
+        var privEl = document.getElementById('analyst-privilege-select');
+        var privilege = privEl ? privEl.value : 'analyst';
         if (!name) {
             document.getElementById('analyst-name-input').focus();
             return;
         }
-        var profile = registerAnalystWorkspace(name, callsign, _selectedSwatchHex, role);
+        var profile = registerAnalystWorkspace(name, callsign, _selectedSwatchHex, role, privilege);
         closeAddAnalystModal();
         if (profile) {
-            showAuroraToast('Workspace ready for ' + profile.name + ' (' + profile.callsign + ')');
+            var pTag = privilege === 'viewer' ? ' [Read-Only Viewer]' : ' [SOC Analyst]';
+            showAuroraToast('Workspace ready for ' + profile.name + ' (' + profile.callsign + ')' + pTag);
         }
     };
 
@@ -352,6 +369,9 @@
        ====================================================================== */
 
     window.openMergeReviewModal = function () {
+        if (typeof requireCaseOwner === 'function' && !requireCaseOwner('merge analyst work into Master', window.openMergeReviewModal)) {
+            return;
+        }
         syncAllChanges();
 
         var targetAnalystId = active_workspace_id;

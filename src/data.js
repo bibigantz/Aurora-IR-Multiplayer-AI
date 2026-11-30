@@ -74,8 +74,14 @@ function getActiveAnalystProfile() {
 }
 
 function isCurrentWorkspaceEditable() {
-    if (active_workspace_id !== 'master') return true;
-    return !!master_direct_edit;
+    if (active_workspace_id === 'master') {
+        var ownerAllowed = typeof isOwnerSessionActive === 'function' ? isOwnerSessionActive() : true;
+        return !!master_direct_edit && ownerAllowed;
+    }
+    if (typeof isActiveWorkspaceViewerOnly === 'function' && isActiveWorkspaceViewerOnly()) {
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -342,7 +348,7 @@ function switchWorkspaceTab(targetWorkspaceId) {
 /**
  * Register a new analyst profile & open their conflict-free personal workspace tab
  */
-function registerAnalystWorkspace(name, callsign, colorHex, role) {
+function registerAnalystWorkspace(name, callsign, colorHex, role, privilege) {
     syncAllChanges();
     var cleanName = String(name || '').trim();
     if (!cleanName) return null;
@@ -354,6 +360,7 @@ function registerAnalystWorkspace(name, callsign, colorHex, role) {
         id = baseId + '_' + suffix++;
     }
 
+    var priv = privilege === 'viewer' ? 'viewer' : 'analyst';
     var profile = persistenceEngine.normalizeAuthor({
         id: id,
         name: cleanName,
@@ -361,6 +368,7 @@ function registerAnalystWorkspace(name, callsign, colorHex, role) {
         color: colorHex || '#007AFF',
         role: role || 'Incident Responder'
     });
+    profile.privilege = priv;
 
     if (!Array.isArray(master_case_data.analysts)) master_case_data.analysts = [];
     var existingIdx = master_case_data.analysts.findIndex(function (a) { return a && a.id === profile.id; });
@@ -610,6 +618,9 @@ function openSODFile() {
         }
 
         updateSODFile(false);
+        if (typeof syncOwnerLockStateOnCaseLoad === 'function') {
+            syncOwnerLockStateOnCaseLoad();
+        }
         // Ensure any previously registered analysts on the case have loaded or initialized tabs
         var analystsList = master_case_data.analysts || [];
         for (var i = 0; i < analystsList.length; i++) {

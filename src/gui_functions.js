@@ -115,6 +115,9 @@ function setCaseConfigTab(tabId) {
 }
 
 function openCasePopup(initialTab) {
+    if (typeof requireCaseOwner === 'function' && !requireCaseOwner('modify Case Settings, MISP & VirusTotal', function () { openCasePopup(initialTab); })) {
+        return;
+    }
     var modal = document.getElementById('modal-case-config');
     if (!modal) return;
     document.getElementById('cfg-case-id').value = master_case_data.case_id || '';
@@ -137,6 +140,9 @@ function closeCaseConfigModal() {
 }
 
 function saveCaseConfigModal() {
+    if (typeof requireCaseOwner === 'function' && !requireCaseOwner('save Case Settings')) {
+        return;
+    }
     master_case_data.case_id = document.getElementById('cfg-case-id').value.trim() || 'INC-2026-001';
     master_case_data.client = document.getElementById('cfg-case-client').value.trim();
     master_case_data.start_date = document.getElementById('cfg-case-date').value.trim();
