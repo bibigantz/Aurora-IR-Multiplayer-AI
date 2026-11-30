@@ -736,6 +736,24 @@
     </div>
 </div>
 
+<!-- Modal 16: Choose User on Opening a Case -->
+<div id="modal-choose-user" class="hig-backdrop" style="z-index:9400;">
+    <div class="hig-modal" style="max-width:520px;">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title"><i class="fa fa-user-shield" style="color:var(--accent-blue);margin-right:7px;"></i>Choose Your User Profile</h3>
+                <p id="choose-user-case-subtitle" class="hig-modal-subtitle">Select your workspace to begin working on this case, or add yourself as a new user.</p>
+            </div>
+            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeChooseUserModal()">✕</button>
+        </div>
+        <div id="choose-user-body" class="hig-modal-body"></div>
+        <div class="hig-modal-footer">
+            <button type="button" class="hig-btn hig-btn-subtle" onclick="closeChooseUserModal()">Continue to Master</button>
+            <button type="button" class="hig-btn hig-btn-primary" onclick="closeChooseUserModal(); openAddAnalystModal();"><i class="fa fa-user-plus"></i> + Add New User</button>
+        </div>
+    </div>
+</div>
+
 <!-- Contextual macOS Hover Popover (`<InfoTooltip />`) & Toast Stack -->
 <div id="aurora-info-tooltip" role="tooltip"></div>
 <div id="aurora-toast-stack"></div>

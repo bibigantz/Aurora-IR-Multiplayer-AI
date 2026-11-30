@@ -630,9 +630,12 @@ function openSODFile() {
             }
         }
 
-        selectModule('timeline');
+        selectModule('overview');
         if (typeof updateMultiplayerChrome === 'function') {
             updateMultiplayerChrome();
+        }
+        if (typeof openChooseUserModal === 'function') {
+            setTimeout(function () { openChooseUserModal(); }, 60);
         }
         if (typeof showAuroraToast === 'function') {
             var msg = 'Opened ' + require('path').basename(chosenPath) + ' in conflict-free WAL mode';

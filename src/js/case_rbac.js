@@ -428,4 +428,92 @@
             renderOwnerRbacModalBody();
         }
     };
+
+    /* ======================================================================
+       "Choose Your User Profile" Modal — Opens Automatically on Case Open
+       (Everyone can select their profile or Add a New User; only Owner can Delete)
+       ====================================================================== */
+
+    window.openChooseUserModal = function () {
+        var modal = document.getElementById('modal-choose-user');
+        var host = document.getElementById('choose-user-body');
+        if (!modal || !host) return;
+
+        var owner = window.getCaseOwner();
+        var analysts = (typeof master_case_data !== 'undefined' && master_case_data && Array.isArray(master_case_data.analysts))
+            ? master_case_data.analysts
+            : [];
+        var cid = (master_case_data && master_case_data.case_id) || 'Active Case';
+        var client = (master_case_data && master_case_data.client) ? (' • ' + master_case_data.client) : '';
+        var sub = document.getElementById('choose-user-case-subtitle');
+        if (sub) sub.textContent = cid + client + ' — Select your workspace tab or add yourself as a new user.';
+
+        var html = '<div style="display:flex;flex-direction:column;">';
+
+        if (owner) {
+            html +=
+                '<button type="button" class="choose-user-card owner-card" onclick="selectCaseOwnerFromChooser()">' +
+                '  <div style="display:flex;align-items:center;">' +
+                '    <span class="choose-user-avatar" style="background:#FF9500;"><i class="fa fa-crown"></i></span>' +
+                '    <div style="text-align:left;">' +
+                '      <div style="font-weight:700;font-size:13.5px;color:var(--text-primary);">' + esc(owner.name) + ' <span class="hig-pill hig-pill-amber mono-cell" style="margin-left:5px;">' + esc(owner.callsign || 'OWNER') + '</span></div>' +
+                '      <div style="font-size:11.5px;color:var(--text-secondary);">Case Owner (Admin) — Requires Owner PIN to unlock admin actions</div>' +
+                '    </div>' +
+                '  </div>' +
+                '  <i class="fa fa-lock" style="color:#FF9500;opacity:0.85;"></i>' +
+                '</button>';
+        }
+
+        for (var i = 0; i < analysts.length; i++) {
+            var u = analysts[i];
+            if (!u || !u.id) continue;
+            var isViewer = u.privilege === 'viewer';
+            var privPill = isViewer
+                ? '<span class="hig-pill hig-pill-neutral" style="margin-left:6px;"><i class="fa fa-eye"></i> Read-Only Viewer</span>'
+                : '<span class="hig-pill hig-pill-blue" style="margin-left:6px;">⚡ SOC Analyst</span>';
+            html +=
+                '<button type="button" class="choose-user-card" onclick="selectAnalystFromChooser(\'' + esc(u.id) + '\')">' +
+                '  <div style="display:flex;align-items:center;">' +
+                '    <span class="choose-user-avatar" style="background:' + esc(u.color || '#007AFF') + ';">' + esc((u.callsign || u.name || 'U').slice(0, 2).toUpperCase()) + '</span>' +
+                '    <div style="text-align:left;">' +
+                '      <div style="font-weight:600;font-size:13.5px;color:var(--text-primary);">' + esc(u.name) + privPill + '</div>' +
+                '      <div style="font-size:11.5px;color:var(--text-secondary);">' + esc(u.role || 'Incident Responder') + ' • ' + esc(u.callsign || '') + '</div>' +
+                '    </div>' +
+                '  </div>' +
+                '  <i class="fa fa-chevron-right" style="color:var(--text-tertiary);font-size:12px;"></i>' +
+                '</button>';
+        }
+
+        if (!owner && analysts.length === 0) {
+            html +=
+                '<div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:12.5px;">' +
+                '  No personal user workspaces exist in this case yet. Click <strong>+ Add New User</strong> below to create your analyst or viewer tab.' +
+                '</div>';
+        }
+
+        html += '</div>';
+        host.innerHTML = html;
+        modal.classList.add('open');
+    };
+
+    window.closeChooseUserModal = function () {
+        var modal = document.getElementById('modal-choose-user');
+        if (modal) modal.classList.remove('open');
+    };
+
+    window.selectAnalystFromChooser = function (analystId) {
+        window.closeChooseUserModal();
+        if (typeof switchWorkspaceTab === 'function') {
+            switchWorkspaceTab(analystId);
+        }
+    };
+
+    window.selectCaseOwnerFromChooser = function () {
+        window.closeChooseUserModal();
+        if (window.isOwnerSessionActive()) {
+            if (typeof switchWorkspaceTab === 'function') switchWorkspaceTab('master');
+            return;
+        }
+        window.openOwnerUnlockModal('sign in as Case Owner', window.getCaseOwner());
+    };
 })();
