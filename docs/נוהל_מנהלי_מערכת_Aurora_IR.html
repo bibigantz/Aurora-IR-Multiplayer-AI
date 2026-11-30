@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>Aurora IR — נוהל מנהלי מערכת וראשי צוות IR</title>
+    <title>Aurora IR — נוהל מנהלי מערכת ותשתית</title>
     <style>
         :root {
             --accent: #0066CC;
@@ -223,7 +223,7 @@
 <body>
     <div class="sop-container">
         <div class="top-Utility-bar">
-            <span class="badge-role">נוהל ניהול ותצורה — מנהלי מערכת וראשי צוות IR</span>
+            <span class="badge-role">נוהל ניהול ותשתית — מנהלי מערכת SecOps (SOP-ADM-AUR-03)</span>
             <button class="print-btn" onclick="window.print()">🖨 הדפס נוהל / שמור כ-PDF</button>
         </div>
         <h1>נוהל ניהול, תצורה והובלת אירועים במערכת Aurora IR — מדריך למנהלי מערכת וראשי צוות IR</h1>
@@ -237,15 +237,15 @@
 </tr>
 <tr>
 <td><strong>מזהה נוהל</strong></td>
-<td><code dir="ltr">SOP-ADM-AUR-02</code></td>
+<td><code dir="ltr">SOP-ADM-AUR-03</code></td>
 </tr>
 <tr>
 <td><strong>גרסת מערכת</strong></td>
-<td><code dir="ltr">Aurora IR v2.3 (Multiplayer + Local AI + Executive Map)</code></td>
+<td><code dir="ltr">Aurora IR v2.5 (RBAC Owner + Multiplayer + Local AI + 4 Themes)</code></td>
 </tr>
 <tr>
 <td><strong>קהל יעד</strong></td>
-<td>מנהלי מערכת (System / SecOps Admins), מנהלי SOC וראשי צוותי תגובה לאירועים (IR Leads)</td>
+<td>מנהלי מערכת (System / SecOps Admins) ומובילי תשתית אבטחת מידע <em>(להנחיות ניהול אירוע שוטף והרשאות בתיק ראו נוהל מנהל תיק <code dir="ltr">SOP-CASE-AUR-02</code>)</em></td>
 </tr>
 <tr>
 <td><strong>סיווג ותחולה</strong></td>
@@ -280,10 +280,12 @@
 <li><strong><code dir="ltr">INC-2026-408_case_data/journal/audit.ndjson</code></strong>: יומן ביקורת רציף (<code dir="ltr">Append-Only</code>) המתעד חותמות זמן, מזהי <code dir="ltr">UUIDv7</code> ומיזוגים לצורכי פורנזיקה וביקורת.</li>
 <li><strong>שחזור מקריסה מקומית (<code dir="ltr">Crash Recovery</code>)</strong>: בנוסף לכונן הרשת, כל עמדה שומרת תמונת מצב מקומית אוטומטית בתיקיית <code dir="ltr">%APPDATA%\Aurora\aurora_session_recovery.json</code>.</li>
 </ul>
-<h3>דרישות הרשאות מומלצות בכונן הרשת:</h3>
+<h3>דרישות הרשאות מומלצות בכונן הרשת ותאימות AV/EDR:</h3>
 <ol>
 <li>צרו תיקייה ייעודית לכל אירוע (למשל <code dir="ltr">\\soc-fs01\Cases\INC-2026-XXX\</code>).</li>
 <li>העניקו לקבוצת האבטחה של בקרי ה-SOC הרשאות <strong><code dir="ltr">Modify</code> (קריאה/כתיבה/שינוי שם)</strong> על תיקיית האירוע (נדרש עבור החלפת קובצי <code dir="ltr">.wal</code> אטומיים).</li>
+<li><strong>תאימות מלאה לסריקות AV/EDR</strong>: החל מגרסה <code dir="ltr">v2.4+</code>, כלל קובצי המקור (<code dir="ltr">ai_extractor_ui.js</code>, <code dir="ltr">virustotal.js</code>, <code dir="ltr">help_guide.js</code>, <code dir="ltr">tooltips.js</code>) נקיים לחלוטין מחתימות EICAR, פקודות PowerShell Download Cradle או כתובות Tor — ועוברים סריקות אנטי-וירוס ארגוניות ללא False Positives.</li>
+<li><strong>אבטחת <code dir="ltr">Case Owner PIN</code> (RBAC)</strong>: קוד ה-PIN של בעל התיק נשמר בתוך קובץ התיק כ-<strong>Salted SHA-256 Hash</strong> בלבד (לעולם לא בטקסט גלוי). בעת פתיחת תיק בעל בעלים בעמדה אחרת, המערכת ננעלת אוטומטית למצב <code dir="ltr">Admin Locked</code> עד להזנת ה-PIN של בעל התיק (ראו פירוט מלא ב-<code dir="ltr">SOP-CASE-AUR-02</code>).</li>
 </ol>
 <hr class="sop-divider">
 <h2>2. פתיחת תיק אירוע חדש והפעלת תבניות Playbook (<code dir="ltr">IR Playbooks</code>)</h2>

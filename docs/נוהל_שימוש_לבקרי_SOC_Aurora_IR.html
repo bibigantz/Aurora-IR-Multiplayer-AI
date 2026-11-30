@@ -223,7 +223,7 @@
 <body>
     <div class="sop-container">
         <div class="top-Utility-bar">
-            <span class="badge-role">נוהל מבצעי למשתמשים — בקרי SOC וצוותי משמרת</span>
+            <span class="badge-role">נוהל מבצעי למשתמשים — בקרי SOC וצוותי משמרת (SOP-SOC-AUR-01)</span>
             <button class="print-btn" onclick="window.print()">🖨 הדפס נוהל / שמור כ-PDF</button>
         </div>
         <h1>נוהל הפעלה ושימוש במערכת Aurora IR — מדריך לבקרי SOC וחוקרי אירועים</h1>
@@ -241,7 +241,7 @@
 </tr>
 <tr>
 <td><strong>גרסת מערכת</strong></td>
-<td><code dir="ltr">Aurora IR v2.3 (Multiplayer + Local AI + Row Screenshots)</code></td>
+<td><code dir="ltr">Aurora IR v2.5 (RBAC + Multiplayer + Local AI + Row Screenshots)</code></td>
 </tr>
 <tr>
 <td><strong>קהל יעד</strong></td>
@@ -287,8 +287,14 @@
 <ul>
 <li><strong><code dir="ltr">①</code> לשוניות הצוות הפעילות</strong>: מציגות אילו חוקרים כבר עובדים על האירוע.</li>
 <li><strong><code dir="ltr">②</code> <code dir="ltr">Analyst Name</code></strong>: הזינו שם מלא ותפקיד (למשל: <code dir="ltr">עמית שגב (SOC Tier 1)</code>).</li>
-<li><strong><code dir="ltr">③</code> <code dir="ltr">Short Callsign</code> וצבע זיהוי</strong>: המערכת מייצרת אוטומטית קוד קצר בן 4 אותיות (לדוגמה <code dir="ltr">AMSE</code>) שיופיע בעמודת ה-<code dir="ltr">Attribution</code> בכל שורה שתוסיפו, כך שכל חבר צוות ידע מי הזין כל ממצא. בחרו צבע אישי מהעיגולים הצבעוניים.</li>
+<li><strong><code dir="ltr">③</code> <code dir="ltr">Short Callsign</code>, רמת הרשאה וצבע זיהוי</strong>: המערכת מייצרת אוטומטית קוד קצר בן 4 אותיות (לדוגמה <code dir="ltr">AMSE</code>) שיופיע בעמודת ה-<code dir="ltr">Attribution</code> בכל שורה שתוסיפו. בחרו תחת <strong><code dir="ltr">User Privilege Level</code></strong> את ההרשאה המתאימה (<code dir="ltr">⚡ SOC Analyst</code> לעריכה בלשונית האישית, או <code dir="ltr">👁 Read-Only Viewer</code> לצפייה בלבד) ובחרו צבע אישי.</li>
 <li><strong><code dir="ltr">④</code> <code dir="ltr">Create Workspace</code></strong>: לחצו ליצירת הלשונית. מעתה כל שורה שתוסיפו או תערכו נשמרת בקובץ דלתא אישי (<code dir="ltr">case_data/analysts/&lt;id&gt;.json</code>) <strong>ללא שום סכנת דריסה של עבודת חבריכם</strong>.</li>
+</ul>
+<div class="sop-callout note"><div class="callout-head">דגש טכני</div><div><strong>נעילת מנהל תיק (<code dir="ltr">👑 Case Owner Locked</code>):</strong> כאשר מנהל התיק נעל את מצב האדמין, לשונית <code dir="ltr">Master</code>, הגדרות התיק, מחיקת משתמשים ו-<code dir="ltr">Customization Studio</code> מוגנים בקוד PIN של בעל התיק. בקרי ה-SOC ממשיכים לעבוד בחופשיות מלאה בתוך הלשונית האישית שלהם!</div></div>
+<h3>2.1 ביטול ושחזור פעולות (<code dir="ltr">Ctrl+Z</code> / <code dir="ltr">Ctrl+Y</code>) וערכות נושא למשמרת (<code dir="ltr">Light / Dark / Pink / Green</code>)</h3>
+<ul>
+<li><strong>רשת ביטחון נגד טעויות במשמרת (<code dir="ltr">Undo / Redo</code>)</strong>: מחקתם שורה בטעות או הדבקתם טבלה שגויה? לחצו <strong><code dir="ltr">Ctrl+Z</code></strong> (או על כפתור <strong><code dir="ltr">↶</code></strong> בסרגל העליון) לביטול עד 40 צעדים אחורה בלשונית הפעילה, ו-<strong><code dir="ltr">Ctrl+Y</code></strong> / <strong><code dir="ltr">↷</code></strong> לשחזור.</li>
+<li><strong>ערכות נושא לעבודת יום ולילה</strong>: לחצו על אייקון ערכת הנושא בסרגל העליון (או דרך <code dir="ltr">⚙</code> -&gt; <code dir="ltr">Theme</code>) למעבר מיידי בין <strong>Light</strong>, <strong>Dark</strong> (למשמרת לילה בחמ״ל חשוך), <strong>Apple Pink</strong> ו-<strong>Apple Green</strong>. ההעדפה נשמרת אוטומטית בעמדה שלכם.</li>
 </ul>
 <hr class="sop-divider">
 <h2>3. תיעוד ממצאים מהיר בציר הזמן ובטבלאות החקירה (<code dir="ltr">Quick-Add</code> &amp; <code dir="ltr">Paste Rows</code>)</h2>
@@ -409,6 +415,11 @@
 <th>פעולה במערכת</th>
 <th>מתי משתמשים</th>
 </tr></thead><tbody>
+<tr>
+<td><strong><code dir="ltr">Ctrl + Z</code> / <code dir="ltr">Ctrl + Y</code></strong></td>
+<td>ביטול ושחזור פעולות בטבלה (<code dir="ltr">Undo / Redo</code>)</td>
+<td>שחזור מיידי של שורה שנמחקה בשוגג או ביטול הדבקה מרובה</td>
+</tr>
 <tr>
 <td><strong><code dir="ltr">Ctrl + V</code></strong> <em>(ב-Quick-Add או בשורה/תא)</em></td>
 <td>הדבקת צילום מסך ישירות לשורה (<code dir="ltr">Imgs</code>)</td>

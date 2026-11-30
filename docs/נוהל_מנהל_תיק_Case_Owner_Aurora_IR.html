@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Aurora IR — נוהל מנהל תיק / בעל האירוע (Case Owner)</title>
+    <style>
+        :root {
+            --accent: #0066CC;
+            --bg: #F5F5F7;
+            --card: #FFFFFF;
+            --text: #1D1D1F;
+            --muted: #515154;
+            --border: #D2D2D7;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 28px 18px 60px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Arial Hebrew", Tahoma, sans-serif;
+            line-height: 1.68;
+            font-size: 15px;
+        }
+        .sop-container {
+            max-width: 1020px;
+            margin: 0 auto;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.07);
+            padding: 38px 46px;
+            border: 1px solid rgba(0,0,0,0.08);
+        }
+        .top-Utility-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .badge-role {
+            display: inline-block;
+            background: #E8F2FF;
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 13px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            border: 1px solid #BBD8FF;
+        }
+        .print-btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        h1 {
+            font-size: 26px;
+            margin: 8px 0 20px;
+            color: #111;
+            line-height: 1.35;
+        }
+        h2 {
+            font-size: 20px;
+            margin: 32px 0 12px;
+            padding: 8px 14px;
+            background: #F2F6FC;
+            border-right: 4px solid var(--accent);
+            border-radius: 6px;
+            color: #0B2545;
+            page-break-after: avoid;
+        }
+        h3 {
+            font-size: 16.5px;
+            margin: 20px 0 8px;
+            color: #1D1D1F;
+            page-break-after: avoid;
+        }
+        p, li {
+            color: #252528;
+        }
+        ul, ol {
+            padding-right: 24px;
+            margin: 8px 0 14px;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        code {
+            background: #F0F2F5;
+            border: 1px solid #E1E4E8;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-family: Consolas, "SF Mono", monospace;
+            font-size: 13px;
+            color: #B4004E;
+            unicode-bidi: embed;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            margin: 14px 0 22px;
+        }
+        .sop-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .sop-table th, .sop-table td {
+            border: 1px solid #DCDCE0;
+            padding: 9px 12px;
+            text-align: right;
+            vertical-align: top;
+        }
+        .sop-table th {
+            background: #F5F7FA;
+            font-weight: 700;
+            color: #1D1D1F;
+        }
+        .sop-figure {
+            margin: 18px 0 24px;
+            text-align: center;
+            background: #FAFAFC;
+            border: 1px solid #E2E2E7;
+            border-radius: 12px;
+            padding: 12px;
+            page-break-inside: avoid;
+        }
+        .sop-figure img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.1);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        .sop-figure figcaption {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .sop-callout {
+            margin: 16px 0;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border-right: 4px solid var(--accent);
+            background: #F0F7FF;
+            page-break-inside: avoid;
+        }
+        .sop-callout.important {
+            border-right-color: #D70015;
+            background: #FFF5F5;
+        }
+        .sop-callout.tip {
+            border-right-color: #248A3D;
+            background: #F2FBF4;
+        }
+        .callout-head {
+            font-weight: 700;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .sop-divider {
+            border: none;
+            border-top: 1px solid #E5E5EA;
+            margin: 26px 0;
+        }
+        .sop-checklist {
+            list-style: none;
+            padding-right: 6px;
+        }
+        .chk-box {
+            font-size: 16px;
+            color: var(--accent);
+            font-weight: 700;
+            margin-left: 6px;
+        }
+        .arch-diagram {
+            background: #F8FAFD;
+            border: 1px solid #CFE0F5;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 16px 0 22px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+        .arch-title {
+            font-weight: 700;
+            color: #0B2545;
+            margin-bottom: 12px;
+        }
+        .arch-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .arch-node {
+            background: #fff;
+            border: 1.5px solid #0066CC;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .arch-node.master { background: #EBF4FF; border-color: #0051A8; }
+        .arch-node.shard { background: #F4F0FF; border-color: #5856D6; }
+        .arch-node.journal { background: #F1FBF4; border-color: #248A3D; }
+        .arch-arrow { color: #515154; font-size: 12.5px; font-weight: 600; }
+        @media print {
+            body { background: #fff; padding: 0; font-size: 12.5px; }
+            .sop-container { box-shadow: none; border: none; padding: 10px 16px; max-width: 100%; }
+            .print-btn { display: none; }
+            .sop-figure img { max-height: 410px; object-fit: contain; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sop-container">
+        <div class="top-Utility-bar">
+            <span class="badge-role">נוהל ניהול תיק והרשאות — Case Owner / IR Lead (SOP-CASE-AUR-02)</span>
+            <button class="print-btn" onclick="window.print()">🖨 הדפס נוהל / שמור כ-PDF</button>
+        </div>
+        <h1>נוהל מנהל תיק / בעל האירוע (<code dir="ltr">Case Owner</code>) במערכת Aurora IR</h1>
+<div class="table-wrap"><table class="sop-table"><thead><tr>
+<th>שדה</th>
+<th>פרטים</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>שם המסמך</strong></td>
+<td>נוהל ניהול אירוע, בקרת הרשאות ודיווח הנהלה למנהל תיק (Case Owner / IR Lead)</td>
+</tr>
+<tr>
+<td><strong>מזהה נוהל</strong></td>
+<td><code dir="ltr">SOP-CASE-AUR-02</code></td>
+</tr>
+<tr>
+<td><strong>גרסת מערכת</strong></td>
+<td><code dir="ltr">Aurora IR v2.5 (RBAC Owner + Multiplayer + Local AI)</code></td>
+</tr>
+<tr>
+<td><strong>קהל יעד</strong></td>
+<td>מנהלי אירוע (IR Leads), ראשי צוותי SOC ובעלי תיקי חקירה (<code dir="ltr">Case Owners</code>)</td>
+</tr>
+<tr>
+<td><strong>סיווג ותחולה</strong></td>
+<td>הנחיות ניהול בלעדיות לבעל התיק: הגדרת בעלות ו-PIN, ניהול הרשאות משתמשים, אישור מיזוגים ודיווח להנהלה</td>
+</tr>
+</tbody></table></div>
+<div class="sop-callout important"><div class="callout-head">חשוב להקפיד</div><div><strong>עיקרון הבעלות היחידה (<code dir="ltr">Single Case Owner</code>):</strong> לכל תיק אירוע במערכת Aurora IR יש <strong>מנהל תיק אחד בלבד (<code dir="ltr">👑 Case Owner</code>)</strong> המוגן בקוד PIN אישי (הנשמר כ-SHA-256 מומלח בתוך קובץ התיק). אך ורק בעל התיק רשאי לשנות הגדרות תיק ו-API, להסיר משתמשים, לשנות רמות הרשאה, לשחרר עריכה ישירה ב-<code dir="ltr">Master</code>, למזג טיוטות אל ה-<code dir="ltr">Master</code> או לאפס את התיק.</div></div>
+<hr class="sop-divider">
+<h2>1. מטריצת סמכויות והרשאות בתיק (<code dir="ltr">RBAC Matrix</code>)</h2>
+<div class="table-wrap"><table class="sop-table"><thead><tr>
+<th>פעולה במערכת</th>
+<th>👑 מנהל תיק (<code dir="ltr">Case Owner</code>)</th>
+<th>⚡ בקר SOC (<code dir="ltr">SOC Analyst</code>)</th>
+<th>👁 צופה בלבד (<code dir="ltr">Read-Only Viewer</code>)</th>
+</tr></thead><tbody>
+<tr>
+<td>צפייה בלוח פיקוד, טבלאות, Host Dossier, SitRep ו-Blocklists</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>הוספה/עריכה/מחיקה והדבקת תמונות בלשונית האישית (<code dir="ltr">Quick-Add</code>, <code dir="ltr">Imgs</code>, <code dir="ltr">AI Extract</code>)</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>ביטול/שחזור פעולות (<code dir="ltr">Ctrl+Z</code> / <code dir="ltr">Ctrl+Y</code>) בלשונית האישית</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>עריכת פרטי תיק, מפתחות <code dir="ltr">MISP</code> ו-<code dir="ltr">VirusTotal</code></td>
+<td>✅ בלבד</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>מחיקת משתמשים ושינוי רמת הרשאה (<code dir="ltr">Analyst</code> ↔ <code dir="ltr">Viewer</code>)</td>
+<td>✅ בלבד</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>נעילה/פתיחה של עריכה ישירה בלשונית <code dir="ltr">Master</code></td>
+<td>✅ בלבד</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>אישור וביצוע מיזוג ממצאים אל ה-<code dir="ltr">Master</code> (<code dir="ltr">Merge Review</code>)</td>
+<td>✅ בלבד</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>פתיחת תיק חדש ואיפוס התיק הפעיל (<code dir="ltr">Create Fresh Case</code>)</td>
+<td>✅ בלבד</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>שינוי הגדרות <code dir="ltr">AI / LLM</code> ועריכת <code dir="ltr">Customization Studio</code></td>
+<td>✅ בלבד</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+</tbody></table></div>
+<hr class="sop-divider">
+<h2>2. פתיחת תיק חדש, בחירת Playbook ומינוי מנהל התיק (<code dir="ltr">Case Owner</code>)</h2>
+<h3>שלב א׳: פתיחת התיק וטעינת משימות חובה</h3>
+<ol>
+<li>לחצו בתפריט התיק השמאלי העליון על <strong><code dir="ltr">New Case / IR Playbook…</code></strong> (<code dir="ltr">Ctrl+N</code>) או על <strong><code dir="ltr">Load Playbook / New Case</code></strong> במסך הראשי.</li>
+<li>הזינו מזהה אירוע תקני (למשל <code dir="ltr">INC-2026-409</code>), שם היחידה/הלקוח ובחרו את תבנית ה-Playbook המתאימה (כופרה, BEC, תנועה רוחבית ב-AD או שרת חשוף).</li>
+<li>לחצו <strong><code dir="ltr">Create Fresh Case</code></strong> ושמרו מיד (<code dir="ltr">Ctrl+S</code>) בתיקייה המשותפת של האירוע בכונן ה-SOC.</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_09_admin_new_case_playbooks.png" alt="פתיחת תיק אירוע חדש ובחירת תבנית Playbook"><figcaption>פתיחת תיק אירוע חדש ובחירת תבנית Playbook</figcaption></figure>
+<h3>שלב ב׳: הגדרת מנהל התיק (<code dir="ltr">👑 Set Owner</code>) וקוד PIN</h3>
+<ol>
+<li>לחצו בסרגל העליון על כפתור <strong><code dir="ltr">👑 Set Owner</code></strong> (<code dir="ltr">①</code> בתמונה) או דרך תפריט <code dir="ltr">⚙</code> -&gt; <strong><code dir="ltr">Case Owner &amp; User Privileges…</code></strong>.</li>
+<li>הזינו את <strong>שם מנהל התיק</strong>, ה-<strong>Callsign</strong> (למשל <code dir="ltr">NOAB</code>) ו-<strong>Owner Admin PIN / Passphrase</strong> (לפחות 4 תווים) ולחצו <strong><code dir="ltr">Set Case Owner &amp; Enable Admin Protection</code></strong>.</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_15_case_owner_rbac.png" alt="מסך ניהול בעל התיק והרשאות המשתמשים"><figcaption>מסך ניהול בעל התיק והרשאות המשתמשים</figcaption></figure>
+<ul>
+<li><strong><code dir="ltr">①</code> חיווי בעל התיק בסרגל העליון</strong>: מציג בזמן אמת האם מצב האדמין פתוח (<code dir="ltr">NOAB</code>) או נעול (<code dir="ltr">Locked</code>).</li>
+<li><strong><code dir="ltr">②</code> כרטיס בעל התיק ונעילת אדמין (<code dir="ltr">Lock Admin Mode</code>)</strong>: לפני שיתוף התיק או עזיבת העמדה, לחצו <strong><code dir="ltr">Lock Admin Mode</code></strong>. בנוסף, <strong>בכל פעם שמשתמש אחר פותח את קובץ ה-<code dir="ltr">.fox</code> מעמדה אחרת, המערכת נפתחת אוטומטית במצב נעול (<code dir="ltr">Admin Locked</code>) ולשונית <code dir="ltr">Master</code> נעולה לקריאה בלבד</strong> עד להזנת ה-PIN של בעל התיק!</li>
+<li><strong><code dir="ltr">③</code> טבלת המשתמשים וההרשאות</strong>: מאפשרת לבעל התיק לשנות רמת הרשאה לכל משתמש או ללחוץ <strong><code dir="ltr">Delete</code></strong> להסרת משתמש (אייקון ה-<code dir="ltr">×</code> על לשוניות המשתמשים נעלם לחלוטין כשמצב האדמין נעול).</li>
+</ul>
+<hr class="sop-divider">
+<h2>3. הוספת משתמשים והקצאת הרשאות (<code dir="ltr">SOC Analyst</code> / <code dir="ltr">Read-Only Viewer</code>)</h2>
+<p>בעת צירוף חוקר SOC או גורם הנהלה/ביקורת לתיק:</p>
+<ol>
+<li>לחצו על <strong><code dir="ltr">+ Analyst</code></strong> בסרגל העליון (או מתוך חלון <code dir="ltr">Case Owner &amp; User Privileges</code>).</li>
+<li>הזינו שם, Callsign, תפקיד חקירתי ובחרו את <strong>רמת ההרשאה (<code dir="ltr">User Privilege Level</code> — <code dir="ltr">①</code> בתמונה)</strong>:</li>
+</ol>
+<ul>
+<li><strong><code dir="ltr">⚡ SOC Analyst (Edit Own Workspace)</code></strong>: לבקרי SOC וחוקרים — רשאים להזין שורות, להשתמש ב-<code dir="ltr">Quick-Add</code>, להדביק תמונות (<code dir="ltr">Ctrl+V</code>) ולהריץ <code dir="ltr">AI Extract</code> בלשונית האישית שלהם בלבד.</li>
+<li><strong><code dir="ltr">👁 Read-Only Viewer (No Edits)</code></strong>: להנהלה, CISO, ייעוץ משפטי וביקורת — צפייה מלאה בכל הטבלאות, התמונות, מפת התנועה הרוחבית ודוחות ה-SitRep ללא אפשרות עריכה או מחיקה (מסומן באייקון <code dir="ltr">👁</code> בלשונית).</li>
+</ul>
+<ol>
+<li>לחצו <strong><code dir="ltr">Create Workspace Tab</code></strong> (<code dir="ltr">②</code>).</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_16_add_user_privilege.png" alt="הוספת משתמש חדש והגדרת רמת הרשאה"><figcaption>הוספת משתמש חדש והגדרת רמת הרשאה</figcaption></figure>
+<hr class="sop-divider">
+<h2>4. בקרת איכות ומיזוג ממצאי הבקרים אל ה-<code dir="ltr">Master</code> (<code dir="ltr">Merge Review</code>)</h2>
+<ol>
+<li>ודאו שמצב האדמין פתוח (באמצעות קוד ה-PIN של בעל התיק).</li>
+<li>לחצו על כפתור <strong><code dir="ltr">Merge</code></strong> הכחול בסרגל העליון כשהוא מציג מונה טיוטות חדש.</li>
+<li>סקרו כל ממצא חדש (<code dir="ltr">Include</code> / <code dir="ltr">Skip</code>) ויישבו התנגשויות שדה-אחר-שדה (<code dir="ltr">Update Existing</code> / <code dir="ltr">Keep Both</code> / <code dir="ltr">Skip</code>), ולחצו <strong><code dir="ltr">Commit Merge to Master</code></strong>.</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_10_admin_merge_conflicts.png" alt="חלון בקרת מיזוג ממצאים ויישוב התנגשויות"><figcaption>חלון בקרת מיזוג ממצאים ויישוב התנגשויות</figcaption></figure>
+<hr class="sop-divider">
+<h2>5. תדרוך הנהלה: מפת תנועה רוחבית (<code dir="ltr">Export Slide PNG</code>) ו-SitRep</h2>
+<ol>
+<li><strong>סינון אירועי מפתח לוויזואליזציה (<code dir="ltr">Visual ✓</code>)</strong>: מאחר שברירת המחדל של <code dir="ltr">Visual</code> ב-Timeline כבויה (<code dir="ltr">false</code>), ודאו שהאירועים המרכזיים של מסלול התוקף (חדירה, הרצה, C2, תנועה רוחבית) מסומנים ב-<code dir="ltr">Visual ✓</code>.</li>
+<li><strong>מפת תנועה רוחבית להנהלה (<code dir="ltr">Lateral Movement</code>)</strong>:</li>
+</ol>
+<ul>
+<li>הציגו להנהלה את מדדי ה-<strong>Blast Radius</strong> (שרתים נגועים, שרתי C2, מספר צעדי תקיפה ונקודת הכניסה <code dir="ltr">Entry Point</code>), כרטיסי השרתים הצבעוניים ופאנל ה-<strong>Attack Narrative</strong> הממוספר (<code dir="ltr">#1 → #2 → #3 → #4</code>).</li>
+<li>לחצו <strong><code dir="ltr">Export Slide PNG</code></strong> לשמירת שקף נקי עם כותרת, KPI ומקרא להדבקה ישירה ב-PowerPoint!</li>
+</ul>
+<figure class="sop-figure"><img src="images/sop_14_executive_lateral_map.png" alt="מפת תנועה רוחבית להנהלה עם מדדי KPI וייצוא Slide PNG"><figcaption>מפת תנועה רוחבית להנהלה עם מדדי KPI וייצוא Slide PNG</figcaption></figure>
+<ol>
+<li><strong>דו״ח סטטוס בלחיצה אחת (<code dir="ltr">SitRep</code>)</strong>: לחצו על <strong><code dir="ltr">SitRep</code></strong> בסרגל העליון, בחרו <code dir="ltr">עברית (RTL)</code> או <code dir="ltr">English (LTR)</code>, העתיקו לדיווח מיידי או ייצאו כ-<code dir="ltr">HTML Report</code>.</li>
+</ol>
+<hr class="sop-divider">
+<h2>6. צ׳ק-ליסט פתיחה וסגירת תיק למנהל התיק (<code dir="ltr">Case Owner</code>)</h2>
+<ul class="sop-checklist">
+<li><span class="chk-box">☐</span> <strong>פתיחת אירוע:</strong> פתחתי תיק עם Playbook מתאים, שמרתי בכונן הרשת והגדרתי את עצמי כ-<strong><code dir="ltr">👑 Case Owner</code></strong> עם PIN חזק.</li>
+<li><span class="chk-box">☐</span> <strong>ניהול צוות:</strong> הגדרתי הרשאות מתאימות (<code dir="ltr">SOC Analyst</code> לחוקרים, <code dir="ltr">Read-Only Viewer</code> להנהלה/ביקורת) ונעלתי <strong><code dir="ltr">Lock Admin Mode</code></strong> לפני שיתוף התיק.</li>
+<li><span class="chk-box">☐</span> <strong>במהלך האירוע:</strong> מיזגתי טיוטות אנליסטים ל-<code dir="ltr">Master</code> בצורה מבוקרת, עדכנתי <code dir="ltr">Case Details</code> וסימנתי <code dir="ltr">Visual ✓</code> על אבני הדרך המרכזיות.</li>
+<li><span class="chk-box">☐</span> <strong>סגירת אירוע וארכוב:</strong> ביצעתי מיזוג סופי של כל הטיוטות, ייצאתי <strong><code dir="ltr">SitRep HTML</code></strong>, <strong><code dir="ltr">Slide PNG</code></strong> ו-<strong><code dir="ltr">Blocklists .txt</code></strong>, שמרתי (<code dir="ltr">Ctrl+S</code>), וארכבתי את קובץ ה-<code dir="ltr">.fox</code> יחד עם תיקיית ה-<code dir="ltr">_case_data</code> (כולל <code dir="ltr">audit.ndjson</code>).</li>
+</ul>
+    </div>
+</body>
+</html>
