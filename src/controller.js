@@ -3,29 +3,39 @@
  */
 
 window.applyAuroraTheme = function (theme, silent) {
-    var isDark = theme === 'dark';
+    var mode = (theme === 'dark' || theme === 'pink') ? theme : 'light';
     try {
         if (document.documentElement && typeof document.documentElement.setAttribute === 'function') {
-            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', mode);
         }
-        localStorage.setItem('aurora_theme', isDark ? 'dark' : 'light');
+        localStorage.setItem('aurora_theme', mode);
     } catch (_) {}
 
     var icon = document.getElementById('theme-toggle-icon');
     if (icon) {
-        icon.className = isDark ? 'fa fa-sun' : 'fa fa-moon';
+        if (mode === 'dark') {
+            icon.className = 'fa fa-sun';
+            icon.style.color = '#FFB84D';
+        } else if (mode === 'pink') {
+            icon.className = 'fa fa-heart';
+            icon.style.color = '#E12D7B';
+        } else {
+            icon.className = 'fa fa-moon';
+            icon.style.color = '';
+        }
     }
     var btn = document.getElementById('btn-theme-toggle');
     if (btn) {
-        btn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode (SOC Night Shift)';
-    }
-    var pill = document.getElementById('prefs-theme-pill');
-    if (pill) {
-        pill.textContent = isDark ? 'Dark' : 'Light';
-        pill.className = 'hig-pill ' + (isDark ? 'hig-pill-indigo' : 'hig-pill-neutral');
+        btn.title = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' (click to cycle Light → Dark → Pink)';
     }
 
-    // Refresh dark-aware canvas charts if currently viewing them
+    var segIds = ['light', 'dark', 'pink'];
+    for (var s = 0; s < segIds.length; s++) {
+        var segBtn = document.getElementById('pref-theme-' + segIds[s]);
+        if (segBtn) segBtn.classList.toggle('active', segIds[s] === mode);
+    }
+
+    // Refresh theme-aware canvas charts if currently viewing them
     if (typeof active_module_id !== 'undefined') {
         if (active_module_id === 'lateral' && typeof showLateralMovement === 'function') {
             showLateralMovement(true);
@@ -35,7 +45,8 @@ window.applyAuroraTheme = function (theme, silent) {
     }
 
     if (!silent && typeof showAuroraToast === 'function') {
-        showAuroraToast(isDark ? 'Switched to Dark Mode' : 'Switched to Light Mode');
+        var names = { light: 'Light Mode', dark: 'Dark Mode', pink: 'Apple Pink Mode' };
+        showAuroraToast('Switched to ' + (names[mode] || 'Light Mode'));
     }
 };
 
@@ -44,7 +55,8 @@ window.toggleAuroraTheme = function () {
     try {
         cur = (document.documentElement && document.documentElement.getAttribute('data-theme')) || localStorage.getItem('aurora_theme') || 'light';
     } catch (_) {}
-    window.applyAuroraTheme(cur === 'dark' ? 'light' : 'dark');
+    var next = cur === 'light' ? 'dark' : (cur === 'dark' ? 'pink' : 'light');
+    window.applyAuroraTheme(next);
 };
 
 var _loadingBarTimer = null;

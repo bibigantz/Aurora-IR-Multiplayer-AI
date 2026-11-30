@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Aurora Incident Response</title>
-    <script>try { if (localStorage.getItem('aurora_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {}</script>
+    <script>try { var _t = localStorage.getItem('aurora_theme'); if (_t === 'dark' || _t === 'pink') document.documentElement.setAttribute('data-theme', _t); } catch (_) {}</script>
 
     <!-- Local Offline Libraries (Zero External CDN Dependencies) -->
     <script>if (typeof module === 'object') { window.module = module; module = undefined; }</script>
@@ -168,12 +168,16 @@
         <div class="hig-menu-divider"></div>
         <div class="popover-section-title">Preferences</div>
 
-        <div class="prefs-row" onclick="toggleAuroraTheme()">
+        <div class="prefs-row" style="cursor:default;">
             <div>
-                <div class="prefs-row-title">Dark Mode</div>
-                <div class="prefs-row-sub">Night-shift SOC war-room theme</div>
+                <div class="prefs-row-title">Theme</div>
+                <div class="prefs-row-sub">Light, Night SOC, or Apple Pink</div>
             </div>
-            <span id="prefs-theme-pill" class="hig-pill hig-pill-neutral">Light</span>
+            <div class="hig-segmented" style="padding:2px;">
+                <button type="button" id="pref-theme-light" class="hig-seg-btn active" style="height:22px;padding:0 7px;font-size:11px;" onclick="applyAuroraTheme('light')">Light</button>
+                <button type="button" id="pref-theme-dark" class="hig-seg-btn" style="height:22px;padding:0 7px;font-size:11px;" onclick="applyAuroraTheme('dark')">Dark</button>
+                <button type="button" id="pref-theme-pink" class="hig-seg-btn" style="height:22px;padding:0 7px;font-size:11px;" onclick="applyAuroraTheme('pink')">Pink</button>
+            </div>
         </div>
 
         <div class="prefs-row" onclick="toggleHintsEnabled()">

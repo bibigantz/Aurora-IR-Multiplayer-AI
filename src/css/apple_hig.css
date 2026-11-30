@@ -2422,3 +2422,145 @@ html[data-theme="dark"] .w2ui-toolbar input[type="text"] {
     color: #F5F5F7 !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
 }
+
+/* ==========================================================================
+   Apple Light Pink Mode (iMac Rose / Blush Sonoma Aesthetic)
+   Activated via <html data-theme="pink">
+   ========================================================================== */
+
+html[data-theme="pink"] {
+    --bg-window: #FDF4F7;
+    --bg-elevated: #FFFFFF;
+    --bg-sidebar: #FFF7FA;
+    --bg-subtle: #FCEAF0;
+    --bg-toolbar-glass: rgba(255, 246, 250, 0.88);
+    --bg-modal-glass: rgba(255, 249, 252, 0.94);
+    --bg-hover: rgba(225, 45, 123, 0.06);
+    --bg-active: rgba(225, 45, 123, 0.12);
+
+    --border-hairline: 1px solid rgba(205, 65, 125, 0.12);
+    --border-subtle: 1px solid rgba(205, 65, 125, 0.07);
+    --border-strong: 1px solid rgba(205, 65, 125, 0.22);
+
+    --text-primary: #2B1721;
+    --text-secondary: #684958;
+    --text-tertiary: #9B7A8A;
+    --text-on-accent: #FFFFFF;
+
+    --accent-blue: #E12D7B;
+    --accent-blue-hover: #C81E68;
+    --accent-blue-soft: rgba(225, 45, 123, 0.12);
+    --accent-indigo: #C84B9E;
+    --accent-indigo-soft: #FCEBF6;
+    --accent-indigo-text: #8F226A;
+}
+
+html[data-theme="pink"] .topbar-brand-mark {
+    background: linear-gradient(135deg, #FF5C9D 0%, #D81B60 100%);
+}
+html[data-theme="pink"] #aurora-loading-bar {
+    background: rgba(225, 45, 123, 0.14);
+}
+html[data-theme="pink"] #aurora-loading-bar-fill {
+    background: linear-gradient(90deg, #E12D7B 0%, #FF7EB3 100%);
+}
+html[data-theme="pink"] .hig-btn {
+    background: #FFFFFF;
+    color: var(--text-primary);
+    border-color: rgba(205, 65, 125, 0.18);
+}
+html[data-theme="pink"] .hig-btn:hover {
+    background: #FFF2F7;
+}
+html[data-theme="pink"] .hig-btn-primary {
+    background: linear-gradient(180deg, #EC4089 0%, #D81B60 100%);
+    color: #FFFFFF;
+    border-color: #C81E68;
+}
+html[data-theme="pink"] .hig-btn-primary:hover {
+    background: linear-gradient(180deg, #F05295 0%, #C2185B 100%);
+}
+html[data-theme="pink"] .hig-btn-tinted {
+    background: #FDEBF2;
+    color: #C2185B;
+    border-color: #F7C6DA;
+}
+html[data-theme="pink"] .hig-btn-subtle {
+    background: transparent;
+    border-color: transparent;
+}
+html[data-theme="pink"] .hig-segmented {
+    background: #F9E6EE;
+}
+html[data-theme="pink"] .hig-seg-btn.active {
+    background: #FFFFFF;
+    color: #C2185B;
+}
+html[data-theme="pink"] #quick-add-bar {
+    background: #FFF6FA;
+    border-bottom: 1px solid rgba(205, 65, 125, 0.12);
+}
+html[data-theme="pink"] .analyst-tab-pill {
+    background: #FFF5F9;
+    border-color: rgba(205, 65, 125, 0.14);
+}
+html[data-theme="pink"] .analyst-tab-pill.active {
+    background: #FFFFFF;
+    border-color: rgba(225, 45, 123, 0.45);
+    color: #AD1457;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-toolbar,
+html[data-theme="pink"] .w2ui-toolbar {
+    background: #FFF7FA !important;
+    border-bottom: 1px solid rgba(205, 65, 125, 0.11) !important;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-columns table td.w2ui-head {
+    background: #FCEEF4 !important;
+    color: #6B3C52 !important;
+    border-bottom: 1px solid rgba(205, 65, 125, 0.14) !important;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-records table tr.w2ui-odd {
+    background-color: #FFFFFF !important;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-records table tr.w2ui-even {
+    background-color: #FFF9FB !important;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-records table tr:hover {
+    background-color: #FDEEF4 !important;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-records table tr.w2ui-selected,
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-records table tr.w2ui-selected td {
+    background-color: rgba(225, 45, 123, 0.13) !important;
+    color: #2B1721 !important;
+}
+html[data-theme="pink"] .w2ui-grid .w2ui-grid-footer {
+    background: #FFF7FA !important;
+    border-top: 1px solid rgba(205, 65, 125, 0.11) !important;
+}
+html[data-theme="pink"] .lat-exec-shell {
+    background: #FDF4F7;
+}
+html[data-theme="pink"] .lat-canvas-wrap {
+    background-color: #FFF9FB;
+    background-image: radial-gradient(circle at 1px 1px, rgba(225, 45, 123, 0.10) 1px, transparent 0);
+}
+html[data-theme="pink"] .lat-kpi-strip {
+    background: #FFF6FA;
+}
+html[data-theme="pink"] .lat-hop-card {
+    background: #FFF8FB;
+    border-color: rgba(205, 65, 125, 0.12);
+}
+html[data-theme="pink"] .row-att-pill.has-items,
+html[data-theme="pink"] .qa-img-chip {
+    background: #FDEBF2;
+    color: #C2185B;
+    border-color: #F7C6DA;
+}
+html[data-theme="pink"] .qa-img-chip button {
+    color: #C2185B;
+}
+html[data-theme="pink"] .row-att-dropzone {
+    background: #FFF6FA;
+    border-color: #F2B5CE;
+}
