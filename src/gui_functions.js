@@ -57,9 +57,9 @@ function activateReadOnly() {
     for (var i = 0; i < ALL_GRIDS.length; i++) {
         var g = w2ui[ALL_GRIDS[i].name];
         if (!g) continue;
-        // Keep Export CSV available even in read-only reference mode!
+        // Keep Export CSV & Image viewing available even in read-only reference mode!
         g.toolbar.disable('add', 'remove', 'import');
-        g.toolbar.enable('export');
+        g.toolbar.enable('export', 'images');
         deactivate_all_context_items(g.menu);
         writeprotect_grid(g);
         g.refresh();

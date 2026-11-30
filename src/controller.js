@@ -146,6 +146,36 @@ function toggleSidebar() {
 }
 
 function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
+    // Inject compact clickable "Imgs" column + "Images" toolbar button onto every grid
+    if (gridObj && Array.isArray(gridObj.columns)) {
+        var hasImgCol = gridObj.columns.some(function (c) { return c.field === '_imgs'; });
+        if (!hasImgCol) {
+            gridObj.columns.push({
+                field: '_imgs',
+                caption: 'Imgs',
+                size: '60px',
+                attr: 'align=center',
+                render: function (record) {
+                    return typeof renderAttachmentsCell === 'function' ? renderAttachmentsCell(gridObj.name, record) : '';
+                }
+            });
+        }
+    }
+    if (gridObj && gridObj.toolbar && Array.isArray(gridObj.toolbar.items)) {
+        var hasImgBtn = gridObj.toolbar.items.some(function (it) { return it.id === 'images'; });
+        if (!hasImgBtn) {
+            gridObj.toolbar.items.push({ type: 'break' });
+            gridObj.toolbar.items.push({ id: 'images', type: 'button', caption: 'Images', icon: 'fa fa-image' });
+        }
+    }
+    if (gridObj) {
+        if (!Array.isArray(gridObj.menu)) gridObj.menu = [];
+        var hasImgMenu = gridObj.menu.some(function (m) { return m.id === 'images'; });
+        if (!hasImgMenu) {
+            gridObj.menu.push({ id: 'images', text: 'Attach / View Images (Ctrl+V)', icon: 'fa fa-image' });
+        }
+    }
+
     gridObj.toolbar.onClick = function (event) {
         switch (event.target) {
             case 'add':
@@ -174,6 +204,11 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
                 }
                 gridObj.remove.apply(gridObj, sel);
                 syncAllChanges();
+                break;
+            case 'images':
+                if (typeof openRowAttachmentsModal === 'function') {
+                    openRowAttachmentsModal(gridObj.name);
+                }
                 break;
             case 'import':
                 show_import_dialog(gridObj);
@@ -480,6 +515,23 @@ registerComponents = function () {
             syncAllChanges();
         }
     };
+
+    // Wire right-click "Attach / View Images" across all 12 grids
+    var allGridNames = Object.keys(MODULE_TO_GRID).map(function (k) { return MODULE_TO_GRID[k]; });
+    for (var gi = 0; gi < allGridNames.length; gi++) {
+        (function (gName) {
+            var g = w2ui[gName];
+            if (!g) return;
+            var prevMenuFn = g.onMenuClick;
+            g.onMenuClick = function (event) {
+                if (event && event.menuItem && event.menuItem.id === 'images') {
+                    if (typeof openRowAttachmentsModal === 'function') openRowAttachmentsModal(gName, event.recid);
+                    return;
+                }
+                if (prevMenuFn) prevMenuFn.call(this, event);
+            };
+        })(allGridNames[gi]);
+    }
 
     // MISP & CSV Import popups
     w2ui.grd_add_misp.toolbar.onClick = function (event) {

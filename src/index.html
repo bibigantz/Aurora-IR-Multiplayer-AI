@@ -35,6 +35,7 @@
     <script src="js/responder_powertools.js"></script>
     <script src="js/multiplayer_ui.js"></script>
     <script src="js/ai_extractor_ui.js"></script>
+    <script src="js/row_attachments.js"></script>
     <script src="js/tooltips.js"></script>
     <script src="js/help_guide.js"></script>
 </head>
@@ -592,6 +593,58 @@
         <div class="hig-modal-footer">
             <span></span>
             <button type="button" class="hig-btn hig-btn-primary" onclick="closeAboutModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 12: Row Evidence Images & Screenshots -->
+<div id="modal-row-attachments" class="hig-backdrop" onclick="if(event.target===this) closeRowAttachmentsModal()">
+    <div class="hig-modal wide">
+        <div class="hig-modal-header">
+            <div>
+                <div style="display:flex;align-items:center;">
+                    <h3 class="hig-modal-title">Row Screenshots &amp; Evidence Images</h3>
+                    <span id="row-att-count-pill" class="hig-pill hig-pill-blue" style="margin-left:8px;">0 images</span>
+                </div>
+                <p id="row-att-subtitle" class="hig-modal-subtitle">Paste screenshots directly (Ctrl+V) or select image files to attach to this row.</p>
+            </div>
+            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeRowAttachmentsModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div id="row-att-dropzone" class="row-att-dropzone"
+                 ondragover="event.preventDefault(); this.classList.add('drag-over');"
+                 ondragleave="this.classList.remove('drag-over');"
+                 ondrop="handleRowAttachmentDrop(event)">
+                <div style="font-size:12.5px;font-weight:600;color:var(--text-primary);margin-bottom:8px;">
+                    <i class="fa fa-images" style="color:var(--accent-blue);margin-right:6px;"></i>
+                    Press <kbd class="hig-kbd">Ctrl+V</kbd> to paste a screenshot, drag &amp; drop images here, or choose files
+                </div>
+                <div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;">
+                    <button type="button" class="hig-btn hig-btn-primary" style="margin-right:8px;" onclick="pasteImageFromClipboardToActiveRow()">
+                        <i class="fa fa-clipboard"></i> Paste from Clipboard (Ctrl+V)
+                    </button>
+                    <button type="button" class="hig-btn" onclick="selectImageFilesForActiveRow()">
+                        <i class="fa fa-folder-open"></i> Select Image File…
+                    </button>
+                </div>
+                <input id="row-att-file-input" type="file" accept="image/*" multiple style="display:none;" onchange="handleRowAttachmentFileInput(this.files)">
+            </div>
+            <div id="row-att-gallery"></div>
+        </div>
+        <div class="hig-modal-footer">
+            <span style="font-size:11.5px;color:var(--text-tertiary);">Tip: Select any row in a table and press Ctrl+V to paste a screenshot without even opening this window.</span>
+            <button type="button" class="hig-btn hig-btn-primary" onclick="closeRowAttachmentsModal()">Done</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 13: Full-Size Image Lightbox -->
+<div id="modal-image-lightbox" class="hig-backdrop" style="z-index:9600;background:rgba(15,15,20,0.84);" onclick="if(event.target===this) closeRowImageLightbox()">
+    <div style="max-width:92vw;max-height:90vh;display:flex;flex-direction:column;align-items:center;">
+        <img id="lightbox-full-img" src="" alt="Full-size evidence screenshot" style="max-width:90vw;max-height:80vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,0.5);background:#fff;">
+        <div style="margin-top:12px;display:flex;align-items:center;background:rgba(28,28,32,0.9);color:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;">
+            <span id="lightbox-caption-text" style="margin-right:14px;"></span>
+            <button type="button" class="hig-btn" style="height:24px;font-size:11.5px;" onclick="closeRowImageLightbox()">Close</button>
         </div>
     </div>
 </div>
