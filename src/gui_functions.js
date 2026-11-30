@@ -468,6 +468,11 @@ function getLateralMovements(data) {
         return idx;
     }
 
+    var isDarkTheme = false;
+    try {
+        isDarkTheme = !!(document.documentElement && document.documentElement.getAttribute('data-theme') === 'dark');
+    } catch (_) {}
+
     var patientZero = '';
 
     for (var k = 0; k < validEvents.length; k++) {
@@ -504,8 +509,8 @@ function getLateralMovements(data) {
             font: {
                 size: 11,
                 face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
-                color: '#1D1D1F',
-                background: 'rgba(255,255,255,0.92)',
+                color: isDarkTheme ? '#F5F5F7' : '#1D1D1F',
+                background: isDarkTheme ? 'rgba(26,26,30,0.92)' : 'rgba(255,255,255,0.92)',
                 strokeWidth: 0,
                 align: 'top'
             },
@@ -542,21 +547,21 @@ function getLateralMovements(data) {
         if (meta.isExternal) externalCount++;
         else if (isCompromised || meta.malwareCount > 0) compromisedCount++;
 
-        var bgCol = '#F2F8FF';
-        var borderCol = '#007AFF';
+        var bgCol = isDarkTheme ? '#1C2533' : '#F2F8FF';
+        var borderCol = isDarkTheme ? '#0A84FF' : '#007AFF';
         var statusTag = meta.verdict ? ('● ' + meta.verdict.toUpperCase()) : '● MONITORED';
 
         if (meta.isExternal) {
-            bgCol = '#FAF2FF';
-            borderCol = '#AF52DE';
+            bgCol = isDarkTheme ? '#2B1F36' : '#FAF2FF';
+            borderCol = isDarkTheme ? '#BF5AF2' : '#AF52DE';
             statusTag = '⚠ EXTERNAL / C2';
         } else if (isCompromised || meta.malwareCount > 0) {
-            bgCol = '#FFF2F2';
-            borderCol = '#FF3B30';
+            bgCol = isDarkTheme ? '#331E20' : '#FFF2F2';
+            borderCol = isDarkTheme ? '#FF453A' : '#FF3B30';
             statusTag = '● ' + (meta.verdict ? meta.verdict.toUpperCase() : 'INFECTED');
         } else if (isAccessed) {
-            bgCol = '#FFF8EE';
-            borderCol = '#FF9500';
+            bgCol = isDarkTheme ? '#33281A' : '#FFF8EE';
+            borderCol = isDarkTheme ? '#FF9F0A' : '#FF9500';
             statusTag = '● ' + meta.verdict.toUpperCase();
         }
 
@@ -583,17 +588,17 @@ function getLateralMovements(data) {
             color: {
                 background: bgCol,
                 border: borderCol,
-                highlight: { background: '#FFFFFF', border: '#007AFF' },
-                hover: { background: '#FFFFFF', border: borderCol }
+                highlight: { background: isDarkTheme ? '#2C2C34' : '#FFFFFF', border: '#0A84FF' },
+                hover: { background: isDarkTheme ? '#2C2C34' : '#FFFFFF', border: borderCol }
             },
             font: {
                 multi: true,
                 size: 12,
                 face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
-                color: '#1D1D1F',
-                bold: { size: 14, color: '#111111', face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif' }
+                color: isDarkTheme ? '#E5E5EA' : '#1D1D1F',
+                bold: { size: 14, color: isDarkTheme ? '#FFFFFF' : '#111111', face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif' }
             },
-            shadow: { enabled: true, color: 'rgba(0,0,0,0.08)', size: 10, x: 0, y: 3 }
+            shadow: { enabled: true, color: isDarkTheme ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.08)', size: 10, x: 0, y: 3 }
         });
     }
 
@@ -895,7 +900,7 @@ function showActivityPlot(skipSync) {
         try { _activityChartInstance.destroy(); } catch (_) {}
         _activityChartInstance = null;
     }
-    w2ui.main_layout.content('main', '<div style="width:100%;height:100%;padding:24px;position:relative;background:#fff;"><canvas id="chart"></canvas></div>');
+    w2ui.main_layout.content('main', '<div style="width:100%;height:100%;padding:24px;position:relative;background:var(--bg-elevated);"><canvas id="chart"></canvas></div>');
     setTimeout(function () {
         if (active_module_id !== 'activity') return;
         var chart = document.getElementById('chart');

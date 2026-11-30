@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Aurora Incident Response</title>
+    <script>try { if (localStorage.getItem('aurora_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (_) {}</script>
 
     <!-- Local Offline Libraries (Zero External CDN Dependencies) -->
     <script>if (typeof module === 'object') { window.module = module; module = undefined; }</script>
@@ -102,6 +103,10 @@
                 <i class="fa fa-redo"></i>
             </button>
 
+            <button id="btn-theme-toggle" class="hig-icon-btn" onclick="toggleAuroraTheme()" title="Toggle Dark / Light Mode" aria-label="Toggle Dark Mode">
+                <i id="theme-toggle-icon" class="fa fa-moon"></i>
+            </button>
+
             <button id="btn-prefs-menu" class="hig-icon-btn" data-tooltip-key="btn_ai_settings" onclick="toggleTopPopover('aurora-prefs-menu', event)" aria-label="Settings & Controls">
                 <i class="fa fa-sliders-h"></i>
                 <span id="ai-status-dot" class="prefs-corner-dot"></span>
@@ -162,6 +167,14 @@
 
         <div class="hig-menu-divider"></div>
         <div class="popover-section-title">Preferences</div>
+
+        <div class="prefs-row" onclick="toggleAuroraTheme()">
+            <div>
+                <div class="prefs-row-title">Dark Mode</div>
+                <div class="prefs-row-sub">Night-shift SOC war-room theme</div>
+            </div>
+            <span id="prefs-theme-pill" class="hig-pill hig-pill-neutral">Light</span>
+        </div>
 
         <div class="prefs-row" onclick="toggleHintsEnabled()">
             <div>

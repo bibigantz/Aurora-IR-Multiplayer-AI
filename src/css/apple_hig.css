@@ -2139,3 +2139,286 @@ html, body {
     font-size: 13px;
     line-height: 1;
 }
+
+/* ==========================================================================
+   macOS Sequoia Dark Mode (War-Room Night Shift Theme)
+   Activated via <html data-theme="dark">
+   ========================================================================== */
+
+html[data-theme="dark"] {
+    --bg-window: #141416;
+    --bg-elevated: #1E1E22;
+    --bg-sidebar: #19191C;
+    --bg-subtle: #2A2A30;
+    --bg-toolbar-glass: rgba(28, 28, 32, 0.88);
+    --bg-modal-glass: rgba(30, 30, 34, 0.94);
+    --bg-hover: rgba(255, 255, 255, 0.06);
+    --bg-active: rgba(10, 132, 255, 0.20);
+
+    --border-hairline: 1px solid rgba(255, 255, 255, 0.10);
+    --border-subtle: 1px solid rgba(255, 255, 255, 0.06);
+    --border-strong: 1px solid rgba(255, 255, 255, 0.18);
+
+    --text-primary: #F5F5F7;
+    --text-secondary: #AEAEB2;
+    --text-tertiary: #7C7C82;
+    --text-on-accent: #FFFFFF;
+
+    --accent-blue: #0A84FF;
+    --accent-blue-hover: #409CFF;
+    --accent-blue-soft: rgba(10, 132, 255, 0.22);
+    --accent-green: #30D158;
+    --accent-green-soft: rgba(48, 209, 88, 0.18);
+    --accent-green-text: #5CE07E;
+    --accent-amber: #FF9F0A;
+    --accent-amber-soft: rgba(255, 159, 10, 0.20);
+    --accent-amber-text: #FFB84D;
+    --accent-red: #FF453A;
+    --accent-red-soft: rgba(255, 69, 58, 0.20);
+    --accent-red-text: #FF6961;
+    --accent-purple: #BF5AF2;
+    --accent-purple-soft: rgba(191, 90, 242, 0.20);
+    --accent-purple-text: #DA8FFF;
+    --accent-indigo: #5E5CE6;
+    --accent-indigo-soft: rgba(94, 92, 230, 0.22);
+    --accent-indigo-text: #9493FF;
+    --accent-teal: #64D2FF;
+    --accent-teal-soft: rgba(100, 210, 255, 0.18);
+    --accent-teal-text: #70D7FF;
+
+    --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.40);
+}
+
+/* Native inputs, buttons, modals & popovers in Dark Mode */
+html[data-theme="dark"] .hig-btn {
+    background: #2C2C32;
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="dark"] .hig-btn:hover {
+    background: #36363E;
+}
+html[data-theme="dark"] .hig-btn-primary {
+    background: var(--accent-blue);
+    color: #FFFFFF;
+    border-color: var(--accent-blue);
+}
+html[data-theme="dark"] .hig-btn-primary:hover {
+    background: var(--accent-blue-hover);
+}
+html[data-theme="dark"] .hig-btn-subtle {
+    background: transparent;
+    border-color: transparent;
+}
+html[data-theme="dark"] .hig-btn-subtle:hover {
+    background: var(--bg-hover);
+}
+html[data-theme="dark"] .hig-btn-tinted {
+    background: rgba(10, 132, 255, 0.20);
+    color: #66B2FF;
+    border-color: rgba(10, 132, 255, 0.35);
+}
+html[data-theme="dark"] .hig-input,
+html[data-theme="dark"] .hig-textarea,
+html[data-theme="dark"] .hig-select,
+html[data-theme="dark"] .topbar-search-input {
+    background: #141417;
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="dark"] .hig-segmented {
+    background: #25252A;
+}
+html[data-theme="dark"] .hig-seg-btn.active {
+    background: #3A3A42;
+    color: #FFFFFF;
+}
+html[data-theme="dark"] .hig-kbd {
+    background: #2C2C32;
+    color: #C8C8CE;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="dark"] .analyst-tab-pill {
+    background: #26262B;
+    color: var(--text-secondary);
+    border-color: rgba(255, 255, 255, 0.10);
+}
+html[data-theme="dark"] .analyst-tab-pill.active {
+    background: #33333A;
+    color: #FFFFFF;
+    border-color: rgba(10, 132, 255, 0.55);
+}
+html[data-theme="dark"] #quick-add-bar {
+    background: #1B1B1F;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* w2ui Grids, Toolbars, Headers, Footers & Context Menus in Dark Mode */
+html[data-theme="dark"] .w2ui-layout > div .w2ui-panel .w2ui-panel-content,
+html[data-theme="dark"] .w2ui-grid,
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-body,
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records {
+    background-color: #1A1A1E !important;
+    color: #F2F2F7 !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-toolbar,
+html[data-theme="dark"] .w2ui-toolbar {
+    background: #1E1E22 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #E5E5EA !important;
+}
+html[data-theme="dark"] .w2ui-toolbar table.w2ui-button .w2ui-tb-caption,
+html[data-theme="dark"] .w2ui-toolbar table.w2ui-button .w2ui-tb-image {
+    color: #E5E5EA !important;
+}
+html[data-theme="dark"] .w2ui-toolbar table.w2ui-button.over {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-columns table td.w2ui-head {
+    background: #232328 !important;
+    color: #C7C7CC !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records table tr.w2ui-odd {
+    background-color: #1A1A1E !important;
+    color: #F2F2F7 !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records table tr.w2ui-even {
+    background-color: #202025 !important;
+    color: #F2F2F7 !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records table tr:hover {
+    background-color: #2A2A32 !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records table tr.w2ui-selected,
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records table tr.w2ui-selected td {
+    background-color: rgba(10, 132, 255, 0.28) !important;
+    color: #FFFFFF !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records td.w2ui-grid-data {
+    border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    color: #F2F2F7 !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records input,
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records select {
+    background: #121215 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #0A84FF !important;
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-footer {
+    background: #1E1E22 !important;
+    color: #AEAEB2 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"] .w2ui-overlay,
+html[data-theme="dark"] .w2ui-menu {
+    background: #26262B !important;
+    color: #F5F5F7 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .w2ui-menu .menu-item:hover,
+html[data-theme="dark"] .w2ui-menu tr.w2ui-selected {
+    background: rgba(10, 132, 255, 0.25) !important;
+    color: #FFFFFF !important;
+}
+
+/* Executive Lateral Movement Map in Dark Mode */
+html[data-theme="dark"] .lat-exec-shell {
+    background: #141416;
+}
+html[data-theme="dark"] .lat-exec-header,
+html[data-theme="dark"] .lat-legend-bar,
+html[data-theme="dark"] .lat-narrative-pane {
+    background: #1E1E22;
+    border-color: rgba(255, 255, 255, 0.09);
+}
+html[data-theme="dark"] .lat-kpi-strip {
+    background: #18181B;
+    border-color: rgba(255, 255, 255, 0.07);
+}
+html[data-theme="dark"] .lat-kpi-chip {
+    background: #26262B;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #F5F5F7;
+}
+html[data-theme="dark"] .lat-canvas-wrap {
+    background-color: #141417;
+    background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0);
+}
+html[data-theme="dark"] .lat-hop-card {
+    background: #25252A;
+    border-color: rgba(255, 255, 255, 0.09);
+}
+html[data-theme="dark"] .lat-hop-card:hover {
+    background: #2D2D34;
+    border-color: var(--accent-blue);
+}
+html[data-theme="dark"] .lat-node-float-bar {
+    background: rgba(30, 30, 34, 0.96);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #F5F5F7;
+}
+
+/* Row Image Attachments & Inline Thumbnails in Dark Mode */
+html[data-theme="dark"] .row-att-pill.has-items {
+    background: rgba(10, 132, 255, 0.22);
+    color: #70B8FF;
+    border-color: rgba(10, 132, 255, 0.40);
+}
+html[data-theme="dark"] .row-att-dropzone {
+    background: #1A1F28;
+    border-color: #365278;
+}
+html[data-theme="dark"] .row-att-card {
+    background: #242429;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="dark"] .row-att-thumb-wrap {
+    background: #16161A;
+}
+html[data-theme="dark"] .row-att-inline-wrap {
+    background: #16161A;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+html[data-theme="dark"] .qa-img-chip {
+    background: rgba(10, 132, 255, 0.22);
+    border-color: rgba(10, 132, 255, 0.42);
+    color: #70B8FF;
+}
+html[data-theme="dark"] .qa-img-chip button {
+    color: #70B8FF;
+}
+
+/* Visual Timeline & Activity Plot in Dark Mode */
+html[data-theme="dark"] .vis-timeline {
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    background: #161619 !important;
+}
+html[data-theme="dark"] .vis-time-axis .vis-text {
+    color: #AEAEB2 !important;
+}
+html[data-theme="dark"] .vis-item {
+    background-color: #2A2A32 !important;
+    border-color: #484852 !important;
+    color: #F5F5F7 !important;
+}
+
+/* High-contrast Dark Mode polish for mono cells, neutral pills, and w2ui toolbar search */
+html[data-theme="dark"] .mono-cell {
+    color: #E8E8ED !important;
+}
+html[data-theme="dark"] .hig-pill-neutral {
+    background: #2E2E36 !important;
+    color: #E5E5EA !important;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-toolbar input.w2ui-search-all,
+html[data-theme="dark"] .w2ui-toolbar input[type="text"] {
+    background: #141417 !important;
+    color: #F5F5F7 !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}

@@ -2,6 +2,51 @@
  * Aurora IR — Main UI Event Controller, Sidebar Navigation, Segmented Controls & Shortcuts
  */
 
+window.applyAuroraTheme = function (theme, silent) {
+    var isDark = theme === 'dark';
+    try {
+        if (document.documentElement && typeof document.documentElement.setAttribute === 'function') {
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        }
+        localStorage.setItem('aurora_theme', isDark ? 'dark' : 'light');
+    } catch (_) {}
+
+    var icon = document.getElementById('theme-toggle-icon');
+    if (icon) {
+        icon.className = isDark ? 'fa fa-sun' : 'fa fa-moon';
+    }
+    var btn = document.getElementById('btn-theme-toggle');
+    if (btn) {
+        btn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode (SOC Night Shift)';
+    }
+    var pill = document.getElementById('prefs-theme-pill');
+    if (pill) {
+        pill.textContent = isDark ? 'Dark' : 'Light';
+        pill.className = 'hig-pill ' + (isDark ? 'hig-pill-indigo' : 'hig-pill-neutral');
+    }
+
+    // Refresh dark-aware canvas charts if currently viewing them
+    if (typeof active_module_id !== 'undefined') {
+        if (active_module_id === 'lateral' && typeof showLateralMovement === 'function') {
+            showLateralMovement(true);
+        } else if (active_module_id === 'activity' && typeof showActivityPlot === 'function') {
+            showActivityPlot(true);
+        }
+    }
+
+    if (!silent && typeof showAuroraToast === 'function') {
+        showAuroraToast(isDark ? 'Switched to Dark Mode' : 'Switched to Light Mode');
+    }
+};
+
+window.toggleAuroraTheme = function () {
+    var cur = 'light';
+    try {
+        cur = (document.documentElement && document.documentElement.getAttribute('data-theme')) || localStorage.getItem('aurora_theme') || 'light';
+    } catch (_) {}
+    window.applyAuroraTheme(cur === 'dark' ? 'light' : 'dark');
+};
+
 var _loadingBarTimer = null;
 
 window.auroraShowLoadingBar = function () {
@@ -533,10 +578,14 @@ registerComponents = function () {
         })(allGridNames[gi]);
     }
 
-    // Apply saved inline image thumbnail height/width preference across all grids
+    // Apply saved inline image thumbnail height/width preference & saved Dark/Light theme
     if (typeof applyInlineImageThumbnailPref === 'function') {
         applyInlineImageThumbnailPref();
     }
+    try {
+        var savedTheme = localStorage.getItem('aurora_theme') || 'light';
+        window.applyAuroraTheme(savedTheme, true);
+    } catch (_) {}
 
     // MISP & CSV Import popups
     w2ui.grd_add_misp.toolbar.onClick = function (event) {
