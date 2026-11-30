@@ -196,7 +196,7 @@
             title: 'Cryptographic File Hash',
             tag: 'IOC',
             desc: 'Hexadecimal MD5 (32), SHA-1 (40), or SHA-256 (64) digest of the binary, script, or archive.',
-            example: '275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f',
+            example: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
             why: 'Enables exact binary matching across EDR fleet sweeps, VirusTotal lookups, MISP sharing, and Merge deduplication.'
         },
         'col:vt': {

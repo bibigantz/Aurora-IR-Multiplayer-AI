@@ -2564,3 +2564,145 @@ html[data-theme="pink"] .row-att-dropzone {
     background: #FFF6FA;
     border-color: #F2B5CE;
 }
+
+/* ==========================================================================
+   Apple Light Green Mode (iMac Sage / Mint Sonoma Aesthetic)
+   Activated via <html data-theme="green">
+   ========================================================================== */
+
+html[data-theme="green"] {
+    --bg-window: #F2FAF5;
+    --bg-elevated: #FFFFFF;
+    --bg-sidebar: #F6FCF8;
+    --bg-subtle: #E4F5EA;
+    --bg-toolbar-glass: rgba(244, 252, 247, 0.88);
+    --bg-modal-glass: rgba(247, 253, 249, 0.94);
+    --bg-hover: rgba(30, 158, 90, 0.06);
+    --bg-active: rgba(30, 158, 90, 0.12);
+
+    --border-hairline: 1px solid rgba(30, 145, 85, 0.13);
+    --border-subtle: 1px solid rgba(30, 145, 85, 0.08);
+    --border-strong: 1px solid rgba(30, 145, 85, 0.22);
+
+    --text-primary: #14291E;
+    --text-secondary: #3F6350;
+    --text-tertiary: #719481;
+    --text-on-accent: #FFFFFF;
+
+    --accent-blue: #1E9E5A;
+    --accent-blue-hover: #17844A;
+    --accent-blue-soft: rgba(30, 158, 90, 0.12);
+    --accent-indigo: #208876;
+    --accent-indigo-soft: #E5F6F2;
+    --accent-indigo-text: #126154;
+}
+
+html[data-theme="green"] .topbar-brand-mark {
+    background: linear-gradient(135deg, #34C759 0%, #15803D 100%);
+}
+html[data-theme="green"] #aurora-loading-bar {
+    background: rgba(30, 158, 90, 0.14);
+}
+html[data-theme="green"] #aurora-loading-bar-fill {
+    background: linear-gradient(90deg, #1E9E5A 0%, #5CE07E 100%);
+}
+html[data-theme="green"] .hig-btn {
+    background: #FFFFFF;
+    color: var(--text-primary);
+    border-color: rgba(30, 145, 85, 0.18);
+}
+html[data-theme="green"] .hig-btn:hover {
+    background: #EDF9F2;
+}
+html[data-theme="green"] .hig-btn-primary {
+    background: linear-gradient(180deg, #28B463 0%, #1B8A4B 100%);
+    color: #FFFFFF;
+    border-color: #177841;
+}
+html[data-theme="green"] .hig-btn-primary:hover {
+    background: linear-gradient(180deg, #32C26F 0%, #157A40 100%);
+}
+html[data-theme="green"] .hig-btn-tinted {
+    background: #E6F7ED;
+    color: #157340;
+    border-color: #B7E7CB;
+}
+html[data-theme="green"] .hig-btn-subtle {
+    background: transparent;
+    border-color: transparent;
+}
+html[data-theme="green"] .hig-segmented {
+    background: #E4F4EA;
+}
+html[data-theme="green"] .hig-seg-btn.active {
+    background: #FFFFFF;
+    color: #157340;
+}
+html[data-theme="green"] #quick-add-bar {
+    background: #F4FBF6;
+    border-bottom: 1px solid rgba(30, 145, 85, 0.12);
+}
+html[data-theme="green"] .analyst-tab-pill {
+    background: #F4FBF6;
+    border-color: rgba(30, 145, 85, 0.14);
+}
+html[data-theme="green"] .analyst-tab-pill.active {
+    background: #FFFFFF;
+    border-color: rgba(30, 158, 90, 0.45);
+    color: #136B3B;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-toolbar,
+html[data-theme="green"] .w2ui-toolbar {
+    background: #F5FBF7 !important;
+    border-bottom: 1px solid rgba(30, 145, 85, 0.12) !important;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-columns table td.w2ui-head {
+    background: #E7F5EC !important;
+    color: #2B5940 !important;
+    border-bottom: 1px solid rgba(30, 145, 85, 0.15) !important;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-records table tr.w2ui-odd {
+    background-color: #FFFFFF !important;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-records table tr.w2ui-even {
+    background-color: #F7FCF9 !important;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-records table tr:hover {
+    background-color: #E8F7EE !important;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-records table tr.w2ui-selected,
+html[data-theme="green"] .w2ui-grid .w2ui-grid-records table tr.w2ui-selected td {
+    background-color: rgba(30, 158, 90, 0.14) !important;
+    color: #14291E !important;
+}
+html[data-theme="green"] .w2ui-grid .w2ui-grid-footer {
+    background: #F5FBF7 !important;
+    border-top: 1px solid rgba(30, 145, 85, 0.12) !important;
+}
+html[data-theme="green"] .lat-exec-shell {
+    background: #F2FAF5;
+}
+html[data-theme="green"] .lat-canvas-wrap {
+    background-color: #F8FDF9;
+    background-image: radial-gradient(circle at 1px 1px, rgba(30, 158, 90, 0.10) 1px, transparent 0);
+}
+html[data-theme="green"] .lat-kpi-strip {
+    background: #F4FBF6;
+}
+html[data-theme="green"] .lat-hop-card {
+    background: #F6FCF8;
+    border-color: rgba(30, 145, 85, 0.12);
+}
+html[data-theme="green"] .row-att-pill.has-items,
+html[data-theme="green"] .qa-img-chip {
+    background: #E6F7ED;
+    color: #157340;
+    border-color: #B7E7CB;
+}
+html[data-theme="green"] .qa-img-chip button {
+    color: #157340;
+}
+html[data-theme="green"] .row-att-dropzone {
+    background: #F4FBF6;
+    border-color: #A6DFBF;
+}

@@ -3,7 +3,7 @@
  */
 
 window.applyAuroraTheme = function (theme, silent) {
-    var mode = (theme === 'dark' || theme === 'pink') ? theme : 'light';
+    var mode = (theme === 'dark' || theme === 'pink' || theme === 'green') ? theme : 'light';
     try {
         if (document.documentElement && typeof document.documentElement.setAttribute === 'function') {
             document.documentElement.setAttribute('data-theme', mode);
@@ -19,6 +19,9 @@ window.applyAuroraTheme = function (theme, silent) {
         } else if (mode === 'pink') {
             icon.className = 'fa fa-heart';
             icon.style.color = '#E12D7B';
+        } else if (mode === 'green') {
+            icon.className = 'fa fa-leaf';
+            icon.style.color = '#1E9E5A';
         } else {
             icon.className = 'fa fa-moon';
             icon.style.color = '';
@@ -26,10 +29,10 @@ window.applyAuroraTheme = function (theme, silent) {
     }
     var btn = document.getElementById('btn-theme-toggle');
     if (btn) {
-        btn.title = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' (click to cycle Light → Dark → Pink)';
+        btn.title = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1) + ' (click to cycle Light → Dark → Pink → Green)';
     }
 
-    var segIds = ['light', 'dark', 'pink'];
+    var segIds = ['light', 'dark', 'pink', 'green'];
     for (var s = 0; s < segIds.length; s++) {
         var segBtn = document.getElementById('pref-theme-' + segIds[s]);
         if (segBtn) segBtn.classList.toggle('active', segIds[s] === mode);
@@ -45,7 +48,7 @@ window.applyAuroraTheme = function (theme, silent) {
     }
 
     if (!silent && typeof showAuroraToast === 'function') {
-        var names = { light: 'Light Mode', dark: 'Dark Mode', pink: 'Apple Pink Mode' };
+        var names = { light: 'Light Mode', dark: 'Dark Mode', pink: 'Apple Pink Mode', green: 'Apple Green Mode' };
         showAuroraToast('Switched to ' + (names[mode] || 'Light Mode'));
     }
 };
@@ -55,7 +58,9 @@ window.toggleAuroraTheme = function () {
     try {
         cur = (document.documentElement && document.documentElement.getAttribute('data-theme')) || localStorage.getItem('aurora_theme') || 'light';
     } catch (_) {}
-    var next = cur === 'light' ? 'dark' : (cur === 'dark' ? 'pink' : 'light');
+    var order = ['light', 'dark', 'pink', 'green'];
+    var idx = order.indexOf(cur);
+    var next = order[(idx + 1) % order.length];
     window.applyAuroraTheme(next);
 };
 

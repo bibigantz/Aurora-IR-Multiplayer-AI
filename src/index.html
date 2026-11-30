@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Aurora Incident Response</title>
-    <script>try { var _t = localStorage.getItem('aurora_theme'); if (_t === 'dark' || _t === 'pink') document.documentElement.setAttribute('data-theme', _t); } catch (_) {}</script>
+    <script>try { var _t = localStorage.getItem('aurora_theme'); if (_t === 'dark' || _t === 'pink' || _t === 'green') document.documentElement.setAttribute('data-theme', _t); } catch (_) {}</script>
 
     <!-- Local Offline Libraries (Zero External CDN Dependencies) -->
     <script>if (typeof module === 'object') { window.module = module; module = undefined; }</script>
@@ -174,9 +174,10 @@
                 <div class="prefs-row-sub">Light, Night SOC, or Apple Pink</div>
             </div>
             <div class="hig-segmented" style="padding:2px;">
-                <button type="button" id="pref-theme-light" class="hig-seg-btn active" style="height:22px;padding:0 7px;font-size:11px;" onclick="applyAuroraTheme('light')">Light</button>
-                <button type="button" id="pref-theme-dark" class="hig-seg-btn" style="height:22px;padding:0 7px;font-size:11px;" onclick="applyAuroraTheme('dark')">Dark</button>
-                <button type="button" id="pref-theme-pink" class="hig-seg-btn" style="height:22px;padding:0 7px;font-size:11px;" onclick="applyAuroraTheme('pink')">Pink</button>
+                <button type="button" id="pref-theme-light" class="hig-seg-btn active" style="height:22px;padding:0 6px;font-size:10.5px;" onclick="applyAuroraTheme('light')">Light</button>
+                <button type="button" id="pref-theme-dark" class="hig-seg-btn" style="height:22px;padding:0 6px;font-size:10.5px;" onclick="applyAuroraTheme('dark')">Dark</button>
+                <button type="button" id="pref-theme-pink" class="hig-seg-btn" style="height:22px;padding:0 6px;font-size:10.5px;" onclick="applyAuroraTheme('pink')">Pink</button>
+                <button type="button" id="pref-theme-green" class="hig-seg-btn" style="height:22px;padding:0 6px;font-size:10.5px;" onclick="applyAuroraTheme('green')">Green</button>
             </div>
         </div>
 
