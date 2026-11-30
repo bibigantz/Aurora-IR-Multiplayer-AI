@@ -1702,3 +1702,239 @@ html, body {
     gap: 8px;
     animation: higModalIn 150ms var(--ease-apple);
 }
+
+/* ==========================================================================
+   Executive Lateral Movement & Attack Path Map
+   ========================================================================== */
+
+.lat-exec-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    background: #F8F9FB;
+    overflow: hidden;
+}
+
+.lat-exec-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: #FFFFFF;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+
+.lat-exec-title-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.lat-exec-title-row {
+    display: flex;
+    align-items: center;
+}
+
+.lat-exec-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+}
+
+.lat-exec-subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.lat-kpi-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 8px 18px;
+    background: #FCFCFD;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    flex-shrink: 0;
+}
+
+.lat-kpi-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    margin-right: 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    color: var(--text-primary);
+}
+
+.lat-kpi-chip .kpi-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    display: inline-block;
+}
+
+.lat-exec-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+}
+
+.lat-canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    background: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.055) 1px, transparent 0);
+    background-size: 22px 22px;
+    background-color: #FAFBFD;
+}
+
+#lat-graph-canvas {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.lat-node-float-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+}
+
+.lat-narrative-pane {
+    width: 320px;
+    min-width: 300px;
+    background: #FFFFFF;
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.lat-narrative-pane.hidden {
+    display: none;
+}
+
+.lat-narrative-head {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.lat-narrative-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+}
+
+.lat-hop-card {
+    padding: 10px 11px;
+    margin-bottom: 9px;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #FAFAFC;
+    cursor: pointer;
+    transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.lat-hop-card:hover {
+    background: #FFFFFF;
+    border-color: var(--accent-blue);
+    box-shadow: 0 3px 10px rgba(0, 122, 255, 0.1);
+}
+
+.lat-hop-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.lat-hop-num {
+    display: inline-block;
+    min-width: 22px;
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    border-radius: 6px;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 6px;
+    margin-right: 6px;
+}
+
+.lat-hop-path {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    word-break: break-word;
+}
+
+.lat-hop-desc {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.lat-legend-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 18px;
+    background: #FFFFFF;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+
+.lat-legend-items {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.lat-legend-item {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 14px;
+}
+
+.lat-legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    display: inline-block;
+}

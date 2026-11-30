@@ -352,77 +352,368 @@ function getHostIP(systems, target_host) {
     return 'N/A';
 }
 
-function getHostType(systems, target_host) {
+var _lateralLayoutMode = 'hierarchical';
+var _lateralShowNarrative = true;
+var _lateralLastData = null;
+
+function getHostMeta(data, targetHost) {
+    var systems = (data && data.systems) || [];
+    var inv = (data && data.investigated_systems) || [];
+    var mal = (data && data.malware) || [];
+    var net = (data && data.network_indicators) || [];
+
+    var ip = '';
+    var sysType = 'Internal Asset';
+    var os = '';
     for (var i = 0; i < systems.length; i++) {
-        if (systems[i].text == target_host) {
-            return systems[i].system_type || 'Other';
+        if (unwrapFieldText(systems[i].text) === targetHost) {
+            ip = systems[i].ip || '';
+            sysType = unwrapFieldText(systems[i].system_type) || 'Internal Asset';
+            os = systems[i].os || '';
+            break;
         }
     }
-    return 'Other';
+
+    var verdict = '';
+    var summary = '';
+    for (var j = 0; j < inv.length; j++) {
+        if (unwrapFieldText(inv[j].hostname) === targetHost) {
+            verdict = unwrapFieldText(inv[j].verdict) || '';
+            summary = inv[j].summary || '';
+            if (!ip && inv[j].ip) ip = inv[j].ip;
+            break;
+        }
+    }
+
+    var malCount = 0;
+    for (var m = 0; m < mal.length; m++) {
+        if (unwrapFieldText(mal[m].hostname) === targetHost) malCount++;
+    }
+
+    var isExternal = /external|attacker|c2/i.test(sysType);
+    if (!isExternal) {
+        for (var n = 0; n < net.length; n++) {
+            if (net[n].ip === targetHost || net[n].domainname === targetHost) {
+                isExternal = true;
+                break;
+            }
+        }
+    }
+    if (!isExternal && /^\d{1,3}(\.\d{1,3}){3}$/.test(targetHost)) {
+        if (!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(targetHost)) {
+            isExternal = true;
+        }
+    }
+
+    return {
+        ip: ip || (/^\d{1,3}(\.\d{1,3}){3}$/.test(targetHost) ? targetHost : ''),
+        system_type: isExternal ? 'External / C2' : sysType,
+        os: os,
+        verdict: verdict,
+        summary: summary,
+        malwareCount: malCount,
+        isExternal: isExternal
+    };
+}
+
+function getEdgeStyleForEventType(et) {
+    var lower = String(et || '').toLowerCase();
+    if (lower.indexOf('malware') !== -1 || lower.indexOf('execution') !== -1) return { color: '#FF3B30', label: et || 'Execution' };
+    if (lower.indexOf('lateral') !== -1) return { color: '#FF9500', label: et || 'Lateral Movement' };
+    if (lower.indexOf('c2') !== -1) return { color: '#AF52DE', label: et || 'C2' };
+    if (lower.indexOf('exfil') !== -1) return { color: '#D70015', label: et || 'Exfiltration' };
+    if (lower.indexOf('initial') !== -1 || lower.indexOf('email') !== -1) return { color: '#007AFF', label: et || 'Initial Access' };
+    if (lower.indexOf('persist') !== -1) return { color: '#5856D6', label: et || 'Persistence' };
+    return { color: '#34C759', label: et || 'Activity' };
 }
 
 function getLateralMovements(data) {
     var nodes = [];
     var edges = [];
     var hosts = [];
-    var types = [];
+    var hostMetaMap = {};
+    var narrative = [];
 
-    var tl = data.timeline || [];
-    for (var i = 0; i < tl.length; i++) {
-        if (!tl[i].event_host || !tl[i].event_source_host) continue;
-        if (!tl[i].visual) continue;
+    var rawTl = (data && data.timeline) || [];
+    var validEvents = [];
+    for (var i = 0; i < rawTl.length; i++) {
+        var ev = rawTl[i];
+        var h1 = unwrapFieldText(ev.event_host).trim();
+        var h2 = unwrapFieldText(ev.event_source_host).trim();
+        if (!h1 || !h2) continue;
+        if (!ev.visual) continue;
+        validEvents.push({
+            ev: ev,
+            h1: h1,
+            h2: h2,
+            tsObj: normalizeVisDate(ev.date_time),
+            tsStr: ev.date_time ? String(ev.date_time) : ''
+        });
+    }
 
-        var host1 = tl[i].event_host;
-        var idx1 = hosts.indexOf(host1);
-        if (idx1 === -1) {
-            hosts.push(host1);
-            types.push(getHostType(data.systems || [], host1));
-            idx1 = hosts.length - 1;
+    // Sort chronologically so management reads Attack Step #1 -> #2 -> #3
+    validEvents.sort(function (a, b) {
+        var ta = a.tsObj ? a.tsObj.getTime() : 0;
+        var tb = b.tsObj ? b.tsObj.getTime() : 0;
+        return ta - tb;
+    });
+
+    function ensureHostNode(hostName) {
+        var idx = hosts.indexOf(hostName);
+        if (idx === -1) {
+            hosts.push(hostName);
+            hostMetaMap[hostName] = getHostMeta(data, hostName);
+            idx = hosts.length - 1;
+        }
+        return idx;
+    }
+
+    var patientZero = '';
+
+    for (var k = 0; k < validEvents.length; k++) {
+        var item = validEvents[k];
+        var evObj = item.ev;
+        var idx1 = ensureHostNode(item.h1);
+        var idx2 = ensureHostNode(item.h2);
+
+        var dir = unwrapFieldText(evObj.direction);
+        var sourceIdx = dir === '->' ? idx1 : idx2;
+        var destIdx = dir === '->' ? idx2 : idx1;
+        var srcName = hosts[sourceIdx];
+        var dstName = hosts[destIdx];
+
+        if (!patientZero) {
+            if (!hostMetaMap[dstName].isExternal) patientZero = dstName;
+            else if (!hostMetaMap[srcName].isExternal) patientZero = srcName;
         }
 
-        var host2 = tl[i].event_source_host;
-        var idx2 = hosts.indexOf(host2);
-        if (idx2 === -1) {
-            hosts.push(host2);
-            types.push(getHostType(data.systems || [], host2));
-            idx2 = hosts.length - 1;
-        }
-
-        var source = tl[i].direction === '->' ? idx1 : idx2;
-        var destination = tl[i].direction === '->' ? idx2 : idx1;
-
-        var color = '#8E8E93';
-        var et = tl[i].event_type;
-        if (et === 'EventLog') color = '#34C759';
-        else if (et === 'File') color = '#FF9500';
-        else if (et === 'Lateral Movement') color = '#00C7BE';
-        else if (et === 'Exfil') color = '#AF52DE';
-        else if (et === 'Malware') color = '#FF3B30';
-        else if (et === 'C2') color = '#5856D6';
-        else if (et === 'eMail') color = '#007AFF';
+        var etRaw = unwrapFieldText(evObj.event_type) || 'Event';
+        var style = getEdgeStyleForEventType(etRaw);
+        var hopNum = k + 1;
+        var evText = unwrapFieldText(evObj.event_data) || '';
 
         edges.push({
-            from: source,
-            to: destination,
-            arrows: { enabled: true, type: 'vee', to: { enabled: true } },
-            value: 1,
-            smooth: 'discrete',
-            length: 280,
-            color: { color: color },
-            title: '<div style="padding:4px 6px;"><b>[' + (et || 'Event') + ']</b> ' + (tl[i].date_time || '') + '<br><small>' + (tl[i].event_data || '') + '</small></div>'
+            id: 'hop_' + hopNum,
+            from: sourceIdx,
+            to: destIdx,
+            label: '#' + hopNum + ' ' + style.label,
+            arrows: { to: { enabled: true, scaleFactor: 0.9 } },
+            width: 2.5,
+            smooth: { enabled: true, type: 'curvedCW', roundness: 0.24 },
+            color: { color: style.color, highlight: style.color, hover: style.color },
+            font: {
+                size: 11,
+                face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+                color: '#1D1D1F',
+                background: 'rgba(255,255,255,0.92)',
+                strokeWidth: 0,
+                align: 'top'
+            },
+            title: '<div style="padding:6px 8px;max-width:300px;font-family:-apple-system,Segoe UI,sans-serif;">' +
+                '<div style="font-weight:700;color:' + style.color + ';margin-bottom:3px;">Step #' + hopNum + ' — ' + escapeCellHtml(etRaw) + '</div>' +
+                '<div style="font-size:11px;color:#555;margin-bottom:4px;">' + escapeCellHtml(item.tsStr || 'N/A') + ' • ' + escapeCellHtml(srcName) + ' → ' + escapeCellHtml(dstName) + '</div>' +
+                '<div style="font-size:12px;color:#111;">' + escapeCellHtml(evText) + '</div></div>'
+        });
+
+        narrative.push({
+            hop: hopNum,
+            fromId: sourceIdx,
+            toId: destIdx,
+            srcName: srcName,
+            dstName: dstName,
+            time: item.tsStr,
+            eventType: etRaw,
+            color: style.color,
+            summary: evText
         });
     }
+
+    var compromisedCount = 0;
+    var externalCount = 0;
 
     for (var n = 0; n < hosts.length; n++) {
+        var hName = hosts[n];
+        var meta = hostMetaMap[hName];
+        var isP0 = (hName === patientZero);
+        var vLower = (meta.verdict || '').toLowerCase();
+        var isCompromised = (vLower === 'infected' || vLower === 'compromised');
+        var isAccessed = (vLower === 'accessed' || vLower === 'suspicious');
+
+        if (meta.isExternal) externalCount++;
+        else if (isCompromised || meta.malwareCount > 0) compromisedCount++;
+
+        var bgCol = '#F2F8FF';
+        var borderCol = '#007AFF';
+        var statusTag = meta.verdict ? ('● ' + meta.verdict.toUpperCase()) : '● MONITORED';
+
+        if (meta.isExternal) {
+            bgCol = '#FAF2FF';
+            borderCol = '#AF52DE';
+            statusTag = '⚠ EXTERNAL / C2';
+        } else if (isCompromised || meta.malwareCount > 0) {
+            bgCol = '#FFF2F2';
+            borderCol = '#FF3B30';
+            statusTag = '● ' + (meta.verdict ? meta.verdict.toUpperCase() : 'INFECTED');
+        } else if (isAccessed) {
+            bgCol = '#FFF8EE';
+            borderCol = '#FF9500';
+            statusTag = '● ' + meta.verdict.toUpperCase();
+        }
+
+        if (isP0 && !meta.isExternal) {
+            statusTag = '★ ENTRY POINT  •  ' + statusTag;
+        }
+        if (meta.malwareCount > 0) {
+            statusTag += '  •  ' + meta.malwareCount + ' Malware';
+        }
+
+        var subLine = [meta.ip, meta.system_type].filter(Boolean).join(' • ');
+        var cardLabel = '<b>' + hName + '</b>\n' + (subLine ? subLine + '\n' : '') + statusTag;
+
         nodes.push({
             id: n,
-            label: '\n' + hosts[n] + '\n' + getHostIP(data.systems || [], hosts[n]),
-            group: types[n]
+            hostName: hName,
+            meta: meta,
+            label: cardLabel,
+            shape: 'box',
+            margin: { top: 10, right: 14, bottom: 10, left: 14 },
+            borderWidth: isCompromised || meta.isExternal ? 2.5 : 1.8,
+            borderWidthSelected: 3.5,
+            shapeProperties: { borderRadius: 10 },
+            color: {
+                background: bgCol,
+                border: borderCol,
+                highlight: { background: '#FFFFFF', border: '#007AFF' },
+                hover: { background: '#FFFFFF', border: borderCol }
+            },
+            font: {
+                multi: true,
+                size: 12,
+                face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+                color: '#1D1D1F',
+                bold: { size: 14, color: '#111111', face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif' }
+            },
+            shadow: { enabled: true, color: 'rgba(0,0,0,0.08)', size: 10, x: 0, y: 3 }
         });
     }
 
-    return { nodes: nodes, edges: edges };
+    return {
+        nodes: nodes,
+        edges: edges,
+        narrative: narrative,
+        stats: {
+            totalHosts: hosts.length,
+            compromisedCount: compromisedCount,
+            externalCount: externalCount,
+            hopCount: edges.length,
+            patientZero: patientZero || '—',
+            timeStart: validEvents.length ? validEvents[0].tsStr : '',
+            timeEnd: validEvents.length ? validEvents[validEvents.length - 1].tsStr : ''
+        }
+    };
 }
+
+window.setLateralLayoutMode = function (mode) {
+    _lateralLayoutMode = mode === 'cluster' ? 'cluster' : 'hierarchical';
+    showLateralMovement(true);
+};
+
+window.fitLateralGraph = function () {
+    if (_visNetworkInstance && typeof _visNetworkInstance.fit === 'function') {
+        _visNetworkInstance.fit({ animation: { duration: 350, easingFunction: 'easeInOutQuad' } });
+    }
+};
+
+window.toggleLateralNarrative = function () {
+    _lateralShowNarrative = !_lateralShowNarrative;
+    var pane = document.getElementById('lat-narrative-pane');
+    if (pane) pane.classList.toggle('hidden', !_lateralShowNarrative);
+    setTimeout(function () { window.fitLateralGraph(); }, 100);
+};
+
+window.focusLateralHop = function (fromId, toId) {
+    if (!_visNetworkInstance) return;
+    try {
+        _visNetworkInstance.selectNodes([fromId, toId], false);
+        _visNetworkInstance.fit({ nodes: [fromId, toId], animation: { duration: 350, easingFunction: 'easeInOutQuad' } });
+    } catch (_) {}
+};
+
+window.exportLateralMapPng = function () {
+    var netCanvas = document.querySelector('#lat-graph-canvas canvas');
+    if (!netCanvas) {
+        if (typeof showAuroraToast === 'function') showAuroraToast('No attack map canvas available to export');
+        return;
+    }
+    try {
+        var pad = 28;
+        var headH = 86;
+        var footH = 44;
+        var outCanvas = document.createElement('canvas');
+        outCanvas.width = Math.max(netCanvas.width + pad * 2, 1200);
+        outCanvas.height = netCanvas.height + headH + footH + pad;
+        var ctx = outCanvas.getContext('2d');
+
+        // Clean executive white slide background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+        // Header banner
+        ctx.fillStyle = '#0B2545';
+        ctx.fillRect(0, 0, outCanvas.width, headH);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 22px -apple-system, Segoe UI, sans-serif';
+        var cid = (master_case_data && master_case_data.case_id) || 'INC-CASE';
+        var client = (master_case_data && master_case_data.client) ? ('  |  ' + master_case_data.client) : '';
+        ctx.fillText('Executive Attack Path & Lateral Movement Map — ' + cid + client, pad, 36);
+
+        var st = (_lateralLastData && _lateralLastData.stats) || {};
+        ctx.fillStyle = '#C7DDF7';
+        ctx.font = '14px -apple-system, Segoe UI, sans-serif';
+        var subMeta = 'Compromised Hosts: ' + (st.compromisedCount || 0) +
+            '   •   External/C2 Nodes: ' + (st.externalCount || 0) +
+            '   •   Attack Hops: ' + (st.hopCount || 0) +
+            '   •   Entry Point: ' + (st.patientZero || 'N/A') +
+            (st.timeStart ? ('   •   Window: ' + st.timeStart + ' → ' + st.timeEnd) : '');
+        ctx.fillText(subMeta, pad, 64);
+
+        // Draw network graph canvas
+        ctx.drawImage(netCanvas, pad, headH + 10);
+
+        // Footer legend
+        var fy = outCanvas.height - footH;
+        ctx.fillStyle = '#F5F7FA';
+        ctx.fillRect(0, fy, outCanvas.width, footH);
+        ctx.fillStyle = '#333333';
+        ctx.font = '13px -apple-system, Segoe UI, sans-serif';
+        ctx.fillText('Legend:  [Red] Infected / Malware    [Purple] External C2    [Orange] Lateral Movement / Accessed    [Blue] Initial Access / Internal Asset    •    Generated by Aurora IR', pad, fy + 26);
+
+        var dataUrl = outCanvas.toDataURL('image/png');
+        var base64Data = dataUrl.replace(/^data:image\/png;base64,/, '');
+
+        try {
+            var remote = require('electron').remote;
+            var chosen = normalizeDialogPath(remote.dialog.showSaveDialog({
+                title: 'Export Executive Attack Map (PNG)',
+                defaultPath: cid + '_Lateral_Movement_Map.png',
+                filters: [{ name: 'PNG Image', extensions: ['png'] }]
+            }));
+            if (chosen) {
+                require('fs').writeFileSync(chosen, Buffer.from(base64Data, 'base64'));
+                showAuroraToast('Exported slide-ready PNG: ' + require('path').basename(chosen));
+            }
+        } catch (_) {
+            var a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = cid + '_Lateral_Movement_Map.png';
+            a.click();
+            showAuroraToast('Downloaded slide-ready Attack Map PNG');
+        }
+    } catch (err) {
+        console.error('PNG Export error:', err);
+        showAuroraToast('Could not export PNG: ' + err.message);
+    }
+};
 
 function showLateralMovement(skipSync) {
     if (typeof auroraShowLoadingBar === 'function') auroraShowLoadingBar();
@@ -431,42 +722,146 @@ function showLateralMovement(skipSync) {
         try { _visNetworkInstance.destroy(); } catch (_) {}
         _visNetworkInstance = null;
     }
-    w2ui.main_layout.content('main', '<div style="height:100%;width:100%" id="graph"></div>');
+
+    var data = getLateralMovements(case_data);
+    _lateralLastData = data;
+    var st = data.stats;
+    var cid = (master_case_data && master_case_data.case_id) || 'Active Case';
+    var clientStr = (master_case_data && master_case_data.client) ? (' • ' + escapeCellHtml(master_case_data.client)) : '';
+    var winStr = st.timeStart ? (' • Attack Window: ' + escapeCellHtml(st.timeStart) + ' → ' + escapeCellHtml(st.timeEnd)) : '';
+
+    var narrativeHtml = '';
+    for (var i = 0; i < data.narrative.length; i++) {
+        var h = data.narrative[i];
+        narrativeHtml +=
+            '<div class="lat-hop-card" onclick="focusLateralHop(' + h.fromId + ',' + h.toId + ')">' +
+            '  <div class="lat-hop-top">' +
+            '    <div><span class="lat-hop-num" style="background:' + h.color + ';">#' + h.hop + '</span><span style="font-size:11.5px;font-weight:700;color:' + h.color + ';">' + escapeCellHtml(h.eventType) + '</span></div>' +
+            '    <span class="mono-cell" style="font-size:10.5px;color:var(--text-tertiary);">' + escapeCellHtml(h.time || '') + '</span>' +
+            '  </div>' +
+            '  <div class="lat-hop-path mono-cell">' + escapeCellHtml(h.srcName) + ' → ' + escapeCellHtml(h.dstName) + '</div>' +
+            '  <div class="lat-hop-desc">' + escapeCellHtml(h.summary || 'No summary provided') + '</div>' +
+            '</div>';
+    }
+
+    var shellHtml =
+        '<div class="lat-exec-shell">' +
+        '  <div class="lat-exec-header">' +
+        '    <div class="lat-exec-title-group">' +
+        '      <div class="lat-exec-title-row">' +
+        '        <h2 class="lat-exec-title">Executive Attack Path &amp; Lateral Movement Map</h2>' +
+        '        <span class="hig-pill hig-pill-blue mono-cell" style="margin-left:10px;">' + escapeCellHtml(cid) + '</span>' +
+        '      </div>' +
+        '      <div class="lat-exec-subtitle">Chronological blast-radius view for management briefings &amp; IR war rooms' + clientStr + winStr + '</div>' +
+        '    </div>' +
+        '    <div style="display:flex;align-items:center;">' +
+        '      <div class="hig-segmented" style="margin-right:8px;">' +
+        '        <button type="button" class="hig-seg-btn ' + (_lateralLayoutMode === 'hierarchical' ? 'active' : '') + '" onclick="setLateralLayoutMode(\'hierarchical\')">Attack Flow (L→R)</button>' +
+        '        <button type="button" class="hig-seg-btn ' + (_lateralLayoutMode === 'cluster' ? 'active' : '') + '" onclick="setLateralLayoutMode(\'cluster\')">Topology Map</button>' +
+        '      </div>' +
+        '      <button type="button" class="hig-btn" style="margin-right:6px;" onclick="fitLateralGraph()" title="Fit entire attack map to screen"><i class="fa fa-compress-arrows-alt"></i> Fit</button>' +
+        '      <button type="button" class="hig-btn" style="margin-right:6px;" onclick="toggleLateralNarrative()" title="Show or hide Step-by-Step Attack Narrative"><i class="fa fa-list-ol"></i> Narrative</button>' +
+        '      <button type="button" class="hig-btn hig-btn-primary" onclick="exportLateralMapPng()" title="Save slide-ready PNG with executive header &amp; legend"><i class="fa fa-camera"></i> Export Slide PNG</button>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="lat-kpi-strip">' +
+        '    <span class="lat-kpi-chip"><span class="kpi-dot" style="background:#FF3B30;"></span>Compromised Hosts: ' + st.compromisedCount + '</span>' +
+        '    <span class="lat-kpi-chip"><span class="kpi-dot" style="background:#AF52DE;"></span>External / C2 Nodes: ' + st.externalCount + '</span>' +
+        '    <span class="lat-kpi-chip"><span class="kpi-dot" style="background:#FF9500;"></span>Attack Hops: ' + st.hopCount + '</span>' +
+        '    <span class="lat-kpi-chip"><span class="kpi-dot" style="background:#007AFF;"></span>Entry Point: <span class="mono-cell" style="margin-left:4px;">' + escapeCellHtml(st.patientZero) + '</span></span>' +
+        '  </div>' +
+        '  <div class="lat-exec-body">' +
+        '    <div class="lat-canvas-wrap">' +
+        '      <div id="lat-graph-canvas"></div>' +
+        '      <div id="lat-node-float-bar" class="lat-node-float-bar"></div>' +
+        '    </div>' +
+        '    <aside id="lat-narrative-pane" class="lat-narrative-pane ' + (_lateralShowNarrative ? '' : 'hidden') + '">' +
+        '      <div class="lat-narrative-head"><span>Attack Narrative (' + data.narrative.length + ' Steps)</span><span style="font-weight:500;font-size:10.5px;text-transform:none;">Click step to focus</span></div>' +
+        '      <div class="lat-narrative-list">' + (narrativeHtml || '<div style="padding:20px;text-align:center;color:var(--text-tertiary);font-size:12px;">No lateral hops logged yet.</div>') + '</div>' +
+        '    </aside>' +
+        '  </div>' +
+        '  <div class="lat-legend-bar">' +
+        '    <div class="lat-legend-items">' +
+        '      <span class="lat-legend-item"><span class="lat-legend-swatch" style="background:#FF3B30;"></span>Infected / Malware</span>' +
+        '      <span class="lat-legend-item"><span class="lat-legend-swatch" style="background:#AF52DE;"></span>External C2 / Attacker</span>' +
+        '      <span class="lat-legend-item"><span class="lat-legend-swatch" style="background:#FF9500;"></span>Lateral Movement / Accessed</span>' +
+        '      <span class="lat-legend-item"><span class="lat-legend-swatch" style="background:#007AFF;"></span>Initial Access / Internal Asset</span>' +
+        '    </div>' +
+        '    <span>Click any host card to inspect full Host Dossier • Drag to arrange for slides</span>' +
+        '  </div>' +
+        '</div>';
+
+    w2ui.main_layout.content('main', shellHtml);
 
     setTimeout(function () {
         if (active_module_id !== 'lateral') return;
-        var data = getLateralMovements(case_data);
+        var container = document.getElementById('lat-graph-canvas');
+        if (!container) return;
+
         if (data.nodes.length === 0) {
-            $('#graph').html(
+            container.innerHTML =
                 '<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-secondary);padding:32px;text-align:center;">' +
-                '  <div style="font-size:28px;margin-bottom:8px;">🕸️</div>' +
-                '  <h3 style="margin:0 0 6px;color:var(--text-primary);">No Lateral Movement Edges to Plot</h3>' +
-                '  <p style="max-width:440px;margin:0;">Populate both <strong>Event System</strong> and <strong>Remote System</strong> on Timeline events with <strong>Visual</strong> checked to render host-to-host lateral pivots.</p>' +
-                '</div>'
-            );
+                '  <div style="font-size:32px;margin-bottom:10px;">🗺️</div>' +
+                '  <h3 style="margin:0 0 6px;color:var(--text-primary);">No Lateral Movement Paths to Plot Yet</h3>' +
+                '  <p style="max-width:440px;margin:0 0 14px;">Add Timeline events with both <strong>Event System</strong> and <strong>Remote System</strong> populated (with <strong>Visual ✓</strong> checked) to build the executive attack map.</p>' +
+                '  <button type="button" class="hig-btn hig-btn-primary" onclick="selectModule(\'timeline\')">Go to Timeline</button>' +
+                '</div>';
         } else {
-            var container = document.getElementById('graph');
-            if (!container) return;
-            var options = {
-                edges: {},
-                nodes: { font: { size: 13, face: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif', color: '#1D1D1F' } },
-                groups: {
-                    'Workstation': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf109', size: 46, color: '#007AFF' } },
-                    'Desktop': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf109', size: 46, color: '#007AFF' } },
-                    'Server': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf233', size: 46, color: '#5856D6' } },
-                    'Domain Controller': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf233', size: 50, color: '#AF52DE' } },
-                    'Cloud / VM': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf0c2', size: 46, color: '#00C7BE' } },
-                    'Networking / Firewall': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf0e8', size: 46, color: '#FF9500' } },
-                    'Networking device': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf0c2', size: 46, color: '#00C7BE' } },
-                    'Identity / SaaS': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf084', size: 46, color: '#34C759' } },
-                    'Other': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf1e6', size: 46, color: '#8E8E93' } },
-                    'Attacker Infra': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf21b', size: 46, color: '#FF3B30' } }
+            var layoutOpt = _lateralLayoutMode === 'hierarchical'
+                ? {
+                    hierarchical: {
+                        enabled: true,
+                        direction: 'LR',
+                        sortMethod: 'directed',
+                        levelSeparation: 300,
+                        nodeSpacing: 155,
+                        treeSpacing: 180
+                    }
                 }
+                : { improvedLayout: true };
+
+            var options = {
+                layout: layoutOpt,
+                physics: _lateralLayoutMode === 'hierarchical'
+                    ? { enabled: false }
+                    : { enabled: true, barnesHut: { gravitationalConstant: -4500, springLength: 230, springConstant: 0.04 }, stabilization: { iterations: 120 } },
+                interaction: { hover: true, tooltipDelay: 120, navigationButtons: false, zoomView: true },
+                edges: { selectionWidth: 2 },
+                nodes: { widthConstraint: { minimum: 160, maximum: 240 } }
             };
-            _visNetworkInstance = new vis.Network(container, data, options);
+
+            _visNetworkInstance = new vis.Network(container, { nodes: data.nodes, edges: data.edges }, options);
+
+            if (typeof _visNetworkInstance.on === 'function') {
+                _visNetworkInstance.on('selectNode', function (params) {
+                    var nid = params.nodes && params.nodes[0];
+                    var nodeObj = data.nodes.find(function (nd) { return nd.id === nid; });
+                    var bar = document.getElementById('lat-node-float-bar');
+                    if (nodeObj && bar) {
+                        bar.innerHTML =
+                            '<strong class="mono-cell" style="margin-right:8px;">' + escapeCellHtml(nodeObj.hostName) + '</strong>' +
+                            '<span style="color:var(--text-secondary);margin-right:10px;">' + escapeCellHtml(nodeObj.meta.ip || nodeObj.meta.system_type) + '</span>' +
+                            '<button type="button" class="hig-btn hig-btn-primary" style="height:24px;font-size:11.5px;padding:0 10px;" onclick="openEntityDossier(\'' + escapeCellHtml(nodeObj.hostName).replace(/'/g, "\\'") + '\')">Open Host Dossier →</button>';
+                        bar.style.display = 'flex';
+                    }
+                });
+                _visNetworkInstance.on('deselectNode', function () {
+                    var bar = document.getElementById('lat-node-float-bar');
+                    if (bar) bar.style.display = 'none';
+                });
+                _visNetworkInstance.on('doubleClick', function (params) {
+                    var nid = params.nodes && params.nodes[0];
+                    var nodeObj = data.nodes.find(function (nd) { return nd.id === nid; });
+                    if (nodeObj && typeof openEntityDossier === 'function') {
+                        openEntityDossier(nodeObj.hostName);
+                    }
+                });
+            }
+
+            setTimeout(function () { window.fitLateralGraph(); }, 80);
         }
         if (typeof auroraHideLoadingBar === 'function') auroraHideLoadingBar();
-    }, 20);
+    }, 25);
 }
 
 ///////////////////////////////
