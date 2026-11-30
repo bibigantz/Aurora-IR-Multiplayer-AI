@@ -14,6 +14,7 @@
 
     var _attGridName = null;
     var _attRecId = null;
+    var _quickAddPendingImages = [];
 
     function esc(str) {
         if (str === null || str === undefined) return '';
@@ -39,20 +40,133 @@
     }
 
     /**
-     * Render compact clickable cell badge for any grid row
+     * Render clickable cell badge OR live inline screenshot thumbnail(s) when enabled in Customization Studio
      */
     window.renderAttachmentsCell = function (gridName, record) {
         if (!record) return '';
-        var count = Array.isArray(record.attachments) ? record.attachments.length : 0;
+        var list = Array.isArray(record.attachments) ? record.attachments : [];
+        var count = list.length;
         var recid = record.recid;
+        var inlineMode = !!(window.auroraStudioConfig && window.auroraStudioConfig.inlineImageThumbnails === true);
+
+        if (count > 0 && inlineMode) {
+            var first = list[0];
+            var extraBadge = count > 1 ? '<span class="row-att-inline-more">+' + (count - 1) + '</span>' : '';
+            return '<div class="row-att-inline-wrap" title="Click to view all ' + count + ' attached image(s)" ' +
+                'onclick="event.stopPropagation(); openRowAttachmentsModal(\'' + gridName + '\',' + recid + ')">' +
+                '<img class="row-att-inline-thumb" src="' + first.dataUrl + '" alt="Evidence">' +
+                extraBadge +
+                '</div>';
+        }
+
         if (count > 0) {
             return '<button type="button" class="row-att-pill has-items" title="View or add ' + count + ' attached image(s)" ' +
                 'onclick="event.stopPropagation(); openRowAttachmentsModal(\'' + gridName + '\',' + recid + ')">' +
                 '<i class="fa fa-image"></i> ' + count + '</button>';
         }
-        return '<button type="button" class="row-att-pill empty" title="Paste or attach image to this row" ' +
+        return '<button type="button" class="row-att-pill empty" title="Paste (Ctrl+V) or attach image to this row" ' +
             'onclick="event.stopPropagation(); openRowAttachmentsModal(\'' + gridName + '\',' + recid + ')">' +
             '<i class="fa fa-camera"></i></button>';
+    };
+
+    /* ======================================================================
+       Quick-Add Pending Image Staging (Paste Ctrl+V inside Quick-Add Bar!)
+       ====================================================================== */
+
+    window.getQuickAddPendingImages = function () {
+        return _quickAddPendingImages.slice();
+    };
+
+    window.clearQuickAddPendingImages = function () {
+        _quickAddPendingImages = [];
+        window.renderQuickAddImagePreviewChip();
+    };
+
+    window.removeQuickAddPendingImage = function (idx) {
+        if (idx >= 0 && idx < _quickAddPendingImages.length) {
+            _quickAddPendingImages.splice(idx, 1);
+            window.renderQuickAddImagePreviewChip();
+        }
+    };
+
+    window.renderQuickAddImagePreviewChip = function () {
+        var host = document.getElementById('qa-pending-imgs-chip');
+        if (!host) return;
+        if (_quickAddPendingImages.length === 0) {
+            host.innerHTML = '';
+            host.style.display = 'none';
+            return;
+        }
+        var lastImg = _quickAddPendingImages[_quickAddPendingImages.length - 1];
+        host.style.display = 'inline-flex';
+        host.innerHTML =
+            '<span class="qa-img-chip" title="' + _quickAddPendingImages.length + ' screenshot(s) ready to attach when you click + Add">' +
+            '  <img src="' + lastImg.dataUrl + '" alt="preview">' +
+            '  <span>' + _quickAddPendingImages.length + ' img</span>' +
+            '  <button type="button" onclick="clearQuickAddPendingImages()" title="Clear staged screenshots">×</button>' +
+            '</span>';
+    };
+
+    function stageImageForQuickAdd(rawDataUrl, fileName, mimeHint) {
+        optimizeImageDataUrl(rawDataUrl, mimeHint || 'image/png', function (optUrl, outMime) {
+            var profile = typeof getActiveAnalystProfile === 'function' ? getActiveAnalystProfile() : { callsign: 'SOC' };
+            _quickAddPendingImages.push({
+                id: 'img_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                name: fileName || ('quickadd_' + new Date().toISOString().slice(11, 19).replace(/:/g, '-') + (outMime === 'image/jpeg' ? '.jpg' : '.png')),
+                caption: '',
+                mime: outMime,
+                dataUrl: optUrl,
+                added_at: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC',
+                added_by: profile.callsign || 'SOC'
+            });
+            window.renderQuickAddImagePreviewChip();
+            showAuroraToast('Screenshot attached to Quick-Add (' + _quickAddPendingImages.length + ' ready — press Enter to log)');
+        });
+    }
+
+    window.pickImageForQuickAdd = function () {
+        try {
+            var remote = require('electron').remote;
+            var fs = require('fs');
+            var path = require('path');
+            if (remote && remote.dialog && typeof remote.dialog.showOpenDialog === 'function') {
+                var picked = remote.dialog.showOpenDialog({
+                    title: 'Select Image(s) for Quick-Add Row',
+                    properties: ['openFile', 'multiSelections'],
+                    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }]
+                });
+                if (picked && picked.length > 0) {
+                    for (var i = 0; i < picked.length; i++) {
+                        var fp = picked[i];
+                        var ext = path.extname(fp).toLowerCase().replace('.', '') || 'png';
+                        var mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ('image/' + ext);
+                        var rawUrl = 'data:' + mime + ';base64,' + fs.readFileSync(fp).toString('base64');
+                        stageImageForQuickAdd(rawUrl, path.basename(fp), mime);
+                    }
+                    return;
+                }
+            }
+        } catch (_) {}
+
+        var inp = document.getElementById('qa-att-file-input');
+        if (inp) {
+            inp.value = '';
+            inp.click();
+        }
+    };
+
+    window.handleQuickAddFileInput = function (fileList) {
+        if (!fileList || fileList.length === 0) return;
+        for (var i = 0; i < fileList.length; i++) {
+            (function (file) {
+                if (!file || (file.type && file.type.indexOf('image/') !== 0)) return;
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    stageImageForQuickAdd(ev.target.result, file.name || 'image.png', file.type || 'image/png');
+                };
+                reader.readAsDataURL(file);
+            })(fileList[i]);
+        }
     };
 
     /**
@@ -391,54 +505,115 @@
         }
     };
 
-    // Global Ctrl+V listener: works seamlessly inside the Attachments Modal OR directly on a selected grid row!
+    function readElectronClipboardImageUrl() {
+        try {
+            var electron = require('electron');
+            if (electron && electron.clipboard && typeof electron.clipboard.readImage === 'function') {
+                var nativeImg = electron.clipboard.readImage();
+                if (nativeImg && typeof nativeImg.isEmpty === 'function' && !nativeImg.isEmpty()) {
+                    return nativeImg.toDataURL();
+                }
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function detectFocusedRowRecId(gridObj, activeEl) {
+        // 1. If user is editing inline inside a w2ui grid cell, find the row's recid from parent <tr recid="...">
+        if (activeEl && typeof activeEl.closest === 'function') {
+            var tr = activeEl.closest('tr[recid]');
+            if (tr) {
+                var attrId = tr.getAttribute('recid');
+                if (attrId !== null && attrId !== '') {
+                    var numId = Number(attrId);
+                    return isNaN(numId) ? attrId : numId;
+                }
+            }
+        }
+        // 2. Otherwise use currently selected row in the active grid
+        if (gridObj && typeof gridObj.getSelection === 'function') {
+            var sel = gridObj.getSelection();
+            if (sel && sel.length > 0) return sel[0];
+        }
+        return null;
+    }
+
+    // Global Ctrl+V listener:
+    // 1) Inside Attachments Modal -> adds image to that row
+    // 2) Inside Quick-Add Bar (Event Summary or any Quick-Add input) -> stages image onto the Quick-Add row
+    // 3) Inside ANY Grid Row or Inline Cell Editor -> adds image straight into that row's Imgs column!
     document.addEventListener('paste', function (ev) {
         var modal = document.getElementById('modal-row-attachments');
         var modalOpen = modal && modal.classList.contains('open');
 
-        // Ignore when user is typing inside a text input/textarea (unless modal is open and paste is an image)
         var ae = document.activeElement;
+        var qaBar = document.getElementById('quick-add-bar');
+        var inQuickAdd = !!(ae && qaBar && qaBar.contains(ae));
+        var mainEl = document.getElementById('main');
+        var inMainGrid = !!(ae && mainEl && mainEl.contains(ae));
         var tag = ae ? (ae.tagName || '').toUpperCase() : '';
-        var inTextInput = (tag === 'INPUT' || tag === 'TEXTAREA');
+        var inOtherTextInput = (tag === 'INPUT' || tag === 'TEXTAREA') && !inQuickAdd && !inMainGrid;
 
         var items = ev.clipboardData && ev.clipboardData.items ? ev.clipboardData.items : [];
         var imageFile = null;
+        var hasText = false;
         for (var i = 0; i < items.length; i++) {
             if (items[i].type && items[i].type.indexOf('image/') === 0) {
                 imageFile = items[i].getAsFile();
-                break;
+            } else if (items[i].type === 'text/plain') {
+                hasText = true;
             }
         }
 
+        // Electron native fallback when Windows clipboard holds a bitmap (e.g. Win+Shift+S) without DOM file item
+        var electronImgUrl = (!imageFile && !hasText) ? readElectronClipboardImageUrl() : null;
+        if (!imageFile && !electronImgUrl) return;
+
+        // 1. Attachments Modal open
         if (modalOpen) {
+            ev.preventDefault();
             if (imageFile) {
-                ev.preventDefault();
                 window.handleRowAttachmentFileInput([imageFile]);
-                return;
-            }
-            if (!inTextInput) {
-                if (window.pasteImageFromClipboardToActiveRow()) {
-                    ev.preventDefault();
-                }
+            } else if (electronImgUrl) {
+                window.pasteImageFromClipboardToActiveRow();
             }
             return;
         }
 
-        // Outside modal: if user has an image on clipboard, is NOT typing in an input, and has a grid row selected -> instant attach!
-        if (!inTextInput && imageFile && typeof MODULE_TO_GRID === 'object' && MODULE_TO_GRID[active_module_id]) {
+        // 2. Quick-Add Bar (Event Summary or any Quick-Add field)
+        if (inQuickAdd) {
+            ev.preventDefault();
+            if (imageFile) {
+                var qaReader = new FileReader();
+                qaReader.onload = function (loadEv) {
+                    stageImageForQuickAdd(loadEv.target.result, imageFile.name || 'quickadd_paste.png', imageFile.type || 'image/png');
+                };
+                qaReader.readAsDataURL(imageFile);
+            } else if (electronImgUrl) {
+                stageImageForQuickAdd(electronImgUrl, 'quickadd_clipboard.png', 'image/png');
+            }
+            return;
+        }
+
+        // 3. Any Grid Row (selected row OR while typing inside any cell of that row!)
+        if (!inOtherTextInput && typeof MODULE_TO_GRID === 'object' && MODULE_TO_GRID[active_module_id]) {
             var gName = MODULE_TO_GRID[active_module_id];
             var g = w2ui[gName];
-            if (g) {
-                var sel = g.getSelection();
-                if (sel && sel.length === 1) {
-                    ev.preventDefault();
-                    var reader = new FileReader();
-                    reader.onload = function (loadEv) {
+            var targetRecId = detectFocusedRowRecId(g, ae);
+            if (g && targetRecId !== null && targetRecId !== undefined) {
+                ev.preventDefault();
+                if (imageFile) {
+                    var rowReader = new FileReader();
+                    rowReader.onload = function (loadEv) {
                         optimizeImageDataUrl(loadEv.target.result, imageFile.type || 'image/png', function (optUrl, outMime) {
-                            appendImageToRecord(gName, sel[0], optUrl, 'pasted_row_' + sel[0] + (outMime === 'image/jpeg' ? '.jpg' : '.png'), outMime);
+                            appendImageToRecord(gName, targetRecId, optUrl, 'pasted_row_' + targetRecId + (outMime === 'image/jpeg' ? '.jpg' : '.png'), outMime);
                         });
                     };
-                    reader.readAsDataURL(imageFile);
+                    rowReader.readAsDataURL(imageFile);
+                } else if (electronImgUrl) {
+                    optimizeImageDataUrl(electronImgUrl, 'image/png', function (optUrl, outMime) {
+                        appendImageToRecord(gName, targetRecId, optUrl, 'pasted_row_' + targetRecId + (outMime === 'image/jpeg' ? '.jpg' : '.png'), outMime);
+                    });
                 }
             }
         }

@@ -571,7 +571,7 @@
                 killchain: ev.killchain || 'Exploitation',
                 event_data: ev.summary || ev.process_command_line || 'Extracted Timeline Event',
                 notes: notesCombined,
-                visual: true,
+                visual: false,
                 followup: true,
                 attribution: profile.callsign,
                 owner: profile.callsign

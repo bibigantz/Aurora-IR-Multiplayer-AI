@@ -246,7 +246,7 @@ registerComponents = function () {
 
     // Wire standard toolbars across all 12 Aurora grids
     wireStandardGridToolbar(w2ui.grd_timeline, function () {
-        return { date_time: new Date().toISOString().slice(0, 19).replace('T', ' '), visual: true };
+        return { date_time: new Date().toISOString().slice(0, 19).replace('T', ' '), visual: false };
     });
     wireStandardGridToolbar(w2ui.grd_investigated_systems, function () {
         return { date_added: Date.now(), date_updated: Date.now(), verdict: 'Infected', analysis_status: 'In Progress' };
@@ -531,6 +531,11 @@ registerComponents = function () {
                 if (prevMenuFn) prevMenuFn.call(this, event);
             };
         })(allGridNames[gi]);
+    }
+
+    // Apply saved inline image thumbnail height/width preference across all grids
+    if (typeof applyInlineImageThumbnailPref === 'function') {
+        applyInlineImageThumbnailPref();
     }
 
     // MISP & CSV Import popups

@@ -538,7 +538,7 @@
             { id: 'qa-tl-time', placeholder: 'UTC Timestamp (blank = now)', mono: true, width: '165px' },
             { id: 'qa-tl-host', placeholder: 'Host (auto-adds to Systems)', mono: true, width: '155px' },
             { id: 'qa-tl-remote', placeholder: 'Remote Host / IP (optional)', mono: true, width: '155px' },
-            { id: 'qa-tl-summary', placeholder: 'Event summary or command line — press Enter to log…', flex: true }
+            { id: 'qa-tl-summary', placeholder: 'Event summary or command (Ctrl+V to paste image) — press Enter…', flex: true }
         ],
         investigated_systems: [
             { id: 'qa-is-host', placeholder: 'Hostname (e.g. DC01)', mono: true, width: '170px' },
@@ -598,9 +598,13 @@
         bar.innerHTML =
             '<span style="font-size:11px;font-weight:700;color:var(--accent-blue);white-space:nowrap;">⚡ Quick Add</span>' +
             inputsHtml +
+            '<span id="qa-pending-imgs-chip" style="display:none;align-items:center;"></span>' +
+            '<button type="button" class="hig-btn" style="height:28px;padding:0 8px;font-size:12px;" title="Attach or paste image (Ctrl+V in summary) for this new row" onclick="pickImageForQuickAdd()"><i class="fa fa-camera"></i></button>' +
+            '<input id="qa-att-file-input" type="file" accept="image/*" multiple style="display:none;" onchange="handleQuickAddFileInput(this.files)">' +
             '<button type="button" class="hig-btn hig-btn-primary" style="height:28px;padding:0 10px;font-size:12px;" onclick="submitQuickAddRow()">+ Add</button>' +
             '<button type="button" class="hig-btn" style="height:28px;padding:0 9px;font-size:11.5px;" title="Paste multi-row table from Excel, Splunk, Sentinel, or QRadar" onclick="openClipboardTablePasteModal()"><i class="fa fa-paste"></i> Paste Rows</button>';
         bar.style.display = 'flex';
+        if (typeof renderQuickAddImagePreviewChip === 'function') renderQuickAddImagePreviewChip();
     };
 
     function valOf(id) {
@@ -620,26 +624,30 @@
     window.submitQuickAddRow = function () {
         if (!isCurrentWorkspaceEditable()) return;
         var profile = getActiveAnalystProfile();
+        var pendingImgs = typeof getQuickAddPendingImages === 'function' ? getQuickAddPendingImages() : [];
+        var createdRec = null;
 
         if (active_module_id === 'timeline') {
             var summary = valOf('qa-tl-summary');
             var host = valOf('qa-tl-host');
             var remote = valOf('qa-tl-remote');
-            if (!summary && !host) return;
+            if (!summary && !host && pendingImgs.length === 0) return;
             var ts = valOf('qa-tl-time') || new Date().toISOString().slice(0, 19).replace('T', ' ');
             if (host) ensureHostInSystemsInventory(host);
             if (remote && !/^\d{1,3}(\.\d{1,3}){3}$/.test(remote)) ensureHostInSystemsInventory(remote);
 
-            w2ui.grd_timeline.add(createStampedRecord(w2ui.grd_timeline, {
+            createdRec = createStampedRecord(w2ui.grd_timeline, {
                 date_time: ts,
                 event_type: 'EventLog',
                 event_host: host,
                 direction: remote ? '->' : '',
                 event_source_host: remote,
-                event_data: summary,
-                visual: true,
+                event_data: summary || (pendingImgs.length > 0 ? '[Screenshot Evidence]' : ''),
+                visual: false,
+                attachments: pendingImgs,
                 owner: profile.callsign !== 'MASTER' ? profile.callsign : ''
-            }));
+            });
+            w2ui.grd_timeline.add(createdRec);
             clearInputs(['qa-tl-remote', 'qa-tl-summary']);
         } else if (active_module_id === 'investigated_systems') {
             var isHost = valOf('qa-is-host');
@@ -747,13 +755,19 @@
         };
         var activeGrid = activeGridMap[active_module_id];
         if (activeGrid) {
+            // Attach pending Quick-Add images onto newly added row for non-timeline modules too
+            if (!createdRec && pendingImgs.length > 0 && activeGrid.records.length > 0) {
+                var lastAdded = activeGrid.records[activeGrid.records.length - 1];
+                if (lastAdded) lastAdded.attachments = pendingImgs;
+            }
             activeGrid.refresh();
             if (typeof activeGrid.scrollIntoView === 'function' && activeGrid.records.length > 0) {
                 try { activeGrid.scrollIntoView(activeGrid.records.length - 1); } catch (_) {}
             }
         }
+        if (typeof clearQuickAddPendingImages === 'function') clearQuickAddPendingImages();
         syncAllChanges();
-        showAuroraToast('Added row to ' + active_module_id.replace(/_/g, ' '));
+        showAuroraToast('Added row to ' + active_module_id.replace(/_/g, ' ') + (pendingImgs.length > 0 ? (' with ' + pendingImgs.length + ' image(s)') : ''));
     };
 
     /* Paste Multi-Row Table (Excel / Splunk / Sentinel TSV or CSV) */

@@ -99,6 +99,7 @@
             uiLabelLang: 'en', // 'en' or 'he' for sidebar navigation labels
             startupModule: 'overview',
             quickAddVisible: true,
+            inlineImageThumbnails: false,
             orgName: 'IR & Cyber Defense Team',
             sitrepClassification: 'TLP:AMBER+STRICT',
             sitrepDefaultLang: 'he',
@@ -392,6 +393,9 @@
             '    <label style="font-size:12px;display:inline-flex;align-items:center;cursor:pointer;">' +
             '      <input type="checkbox" ' + (cfg.quickAddVisible !== false ? 'checked' : '') + ' onchange="toggleQuickAddPref(this.checked)" style="margin-right:5px;"> Show Quick-Add Bar' +
             '    </label>' +
+            '    <label style="font-size:12px;display:inline-flex;align-items:center;cursor:pointer;" title="Show actual pasted screenshot thumbnails directly inside table rows instead of compact count badges">' +
+            '      <input type="checkbox" ' + (cfg.inlineImageThumbnails === true ? 'checked' : '') + ' onchange="toggleInlineImageThumbsPref(this.checked)" style="margin-right:5px;"> Show Pasted Images Inline in Rows' +
+            '    </label>' +
             '  </div>' +
             '</div>' +
             '<table class="glossary-table">' +
@@ -574,6 +578,33 @@
     window.setStartupModulePref = function (mod) {
         window.auroraStudioConfig.startupModule = mod;
         saveStudioConfig();
+    };
+
+    window.applyInlineImageThumbnailPref = function () {
+        var inlineOn = !!(window.auroraStudioConfig && window.auroraStudioConfig.inlineImageThumbnails === true);
+        if (typeof w2ui === 'undefined') return;
+        var keys = Object.keys(w2ui);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if (k.indexOf('grd_') !== 0) continue;
+            var g = w2ui[k];
+            if (!g || !Array.isArray(g.columns)) continue;
+            g.recordHeight = inlineOn ? 58 : 32;
+            var col = typeof g.getColumn === 'function' ? g.getColumn('_imgs') : null;
+            if (col) col.size = inlineOn ? '118px' : '60px';
+            if (typeof g.refresh === 'function') {
+                try { g.refresh(); } catch (_) {}
+            }
+        }
+    };
+
+    window.toggleInlineImageThumbsPref = function (checked) {
+        window.auroraStudioConfig.inlineImageThumbnails = !!checked;
+        saveStudioConfig();
+        window.applyInlineImageThumbnailPref();
+        if (typeof showAuroraToast === 'function') {
+            showAuroraToast(checked ? 'Inline row image previews enabled' : 'Switched to compact image count badges');
+        }
     };
 
     window.toggleQuickAddPref = function (checked) {
