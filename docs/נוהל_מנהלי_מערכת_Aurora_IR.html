@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Aurora IR — נוהל מנהלי מערכת וראשי צוות IR</title>
+    <style>
+        :root {
+            --accent: #0066CC;
+            --bg: #F5F5F7;
+            --card: #FFFFFF;
+            --text: #1D1D1F;
+            --muted: #515154;
+            --border: #D2D2D7;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 28px 18px 60px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Arial Hebrew", Tahoma, sans-serif;
+            line-height: 1.68;
+            font-size: 15px;
+        }
+        .sop-container {
+            max-width: 1020px;
+            margin: 0 auto;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.07);
+            padding: 38px 46px;
+            border: 1px solid rgba(0,0,0,0.08);
+        }
+        .top-Utility-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .badge-role {
+            display: inline-block;
+            background: #E8F2FF;
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 13px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            border: 1px solid #BBD8FF;
+        }
+        .print-btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        h1 {
+            font-size: 26px;
+            margin: 8px 0 20px;
+            color: #111;
+            line-height: 1.35;
+        }
+        h2 {
+            font-size: 20px;
+            margin: 32px 0 12px;
+            padding: 8px 14px;
+            background: #F2F6FC;
+            border-right: 4px solid var(--accent);
+            border-radius: 6px;
+            color: #0B2545;
+            page-break-after: avoid;
+        }
+        h3 {
+            font-size: 16.5px;
+            margin: 20px 0 8px;
+            color: #1D1D1F;
+            page-break-after: avoid;
+        }
+        p, li {
+            color: #252528;
+        }
+        ul, ol {
+            padding-right: 24px;
+            margin: 8px 0 14px;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        code {
+            background: #F0F2F5;
+            border: 1px solid #E1E4E8;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-family: Consolas, "SF Mono", monospace;
+            font-size: 13px;
+            color: #B4004E;
+            unicode-bidi: embed;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            margin: 14px 0 22px;
+        }
+        .sop-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .sop-table th, .sop-table td {
+            border: 1px solid #DCDCE0;
+            padding: 9px 12px;
+            text-align: right;
+            vertical-align: top;
+        }
+        .sop-table th {
+            background: #F5F7FA;
+            font-weight: 700;
+            color: #1D1D1F;
+        }
+        .sop-figure {
+            margin: 18px 0 24px;
+            text-align: center;
+            background: #FAFAFC;
+            border: 1px solid #E2E2E7;
+            border-radius: 12px;
+            padding: 12px;
+            page-break-inside: avoid;
+        }
+        .sop-figure img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.1);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        .sop-figure figcaption {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .sop-callout {
+            margin: 16px 0;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border-right: 4px solid var(--accent);
+            background: #F0F7FF;
+            page-break-inside: avoid;
+        }
+        .sop-callout.important {
+            border-right-color: #D70015;
+            background: #FFF5F5;
+        }
+        .sop-callout.tip {
+            border-right-color: #248A3D;
+            background: #F2FBF4;
+        }
+        .callout-head {
+            font-weight: 700;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .sop-divider {
+            border: none;
+            border-top: 1px solid #E5E5EA;
+            margin: 26px 0;
+        }
+        .sop-checklist {
+            list-style: none;
+            padding-right: 6px;
+        }
+        .chk-box {
+            font-size: 16px;
+            color: var(--accent);
+            font-weight: 700;
+            margin-left: 6px;
+        }
+        .arch-diagram {
+            background: #F8FAFD;
+            border: 1px solid #CFE0F5;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 16px 0 22px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+        .arch-title {
+            font-weight: 700;
+            color: #0B2545;
+            margin-bottom: 12px;
+        }
+        .arch-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .arch-node {
+            background: #fff;
+            border: 1.5px solid #0066CC;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .arch-node.master { background: #EBF4FF; border-color: #0051A8; }
+        .arch-node.shard { background: #F4F0FF; border-color: #5856D6; }
+        .arch-node.journal { background: #F1FBF4; border-color: #248A3D; }
+        .arch-arrow { color: #515154; font-size: 12.5px; font-weight: 600; }
+        @media print {
+            body { background: #fff; padding: 0; font-size: 12.5px; }
+            .sop-container { box-shadow: none; border: none; padding: 10px 16px; max-width: 100%; }
+            .print-btn { display: none; }
+            .sop-figure img { max-height: 410px; object-fit: contain; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sop-container">
+        <div class="top-Utility-bar">
+            <span class="badge-role">נוהל ניהול ותצורה — מנהלי מערכת וראשי צוות IR</span>
+            <button class="print-btn" onclick="window.print()">🖨 הדפס נוהל / שמור כ-PDF</button>
+        </div>
+        <h1>נוהל ניהול, תצורה והובלת אירועים במערכת Aurora IR — מדריך למנהלי מערכת וראשי צוות IR</h1>
+<div class="table-wrap"><table class="sop-table"><thead><tr>
+<th>שדה</th>
+<th>פרטים</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>שם המסמך</strong></td>
+<td>נוהל ניהול מערכת, ארכיטקטורה והתאמה ארגונית — Aurora Incident Response</td>
+</tr>
+<tr>
+<td><strong>מזהה נוהל</strong></td>
+<td><code dir="ltr">SOP-ADM-AUR-02</code></td>
+</tr>
+<tr>
+<td><strong>גרסת מערכת</strong></td>
+<td><code dir="ltr">Aurora IR v2.1 (Multiplayer + Local AI Edition)</code></td>
+</tr>
+<tr>
+<td><strong>קהל יעד</strong></td>
+<td>מנהלי מערכת (System / SecOps Admins), מנהלי SOC וראשי צוותי תגובה לאירועים (IR Leads)</td>
+</tr>
+<tr>
+<td><strong>סיווג ותחולה</strong></td>
+<td>הנחיות התקנה, תצורת שיתוף קבצים, חיבור AI, אינטגרציות והתאמת תבניות ארגוניות</td>
+</tr>
+</tbody></table></div>
+<hr class="sop-divider">
+<h2>1. ארכיטקטורת הפריסה והאחסון המשותף ללא נעילות (<code dir="ltr">WAL &amp; Delta Shards</code>)</h2>
+<p>מערכת <strong>Aurora IR</strong> תוכננה לעבודה בכונני רשת ארגוניים (SMB / NetApp / Windows File Share), תיקיות משותפות ומערכות סגורות (Air-Gapped) <strong>ללא צורך בהקמת שרת Backend ייעודי</strong>.</p>
+
+                <div class="arch-diagram" dir="rtl">
+                    <div class="arch-title">תרשים זרימת מידע ואחסון משותף ללא נעילה (SMB / WAL Architecture)</div>
+                    <div class="arch-row">
+                        <div class="arch-node analyst">עמדת בקר SOC 1<br><small>לשונית DANA</small></div>
+                        <div class="arch-arrow">⬅ כתיבה אטומית נפרדת ⬅</div>
+                        <div class="arch-node shard">קבצי דלתא לאנליסטים<br><code dir="ltr">case_data/analysts/*.json</code></div>
+                        <div class="arch-arrow">⬅ מיזוג מבוקר (Merge) ⬅</div>
+                        <div class="arch-node master">קובץ Master מאוחד + WAL<br><code dir="ltr">INC-2026-408.fox / .sqlite</code></div>
+                    </div>
+                    <div class="arch-row" style="margin-top:10px;">
+                        <div class="arch-node analyst">עמדת בקר SOC 2<br><small>לשונית YOAV</small></div>
+                        <div class="arch-arrow">⬅ ללא נעילת התיק ⬅</div>
+                        <div class="arch-node journal">יומן ביקורת פורנזי רציף<br><code dir="ltr">case_data/journal/audit.ndjson</code></div>
+                    </div>
+                </div>
+                
+<h3>מבנה התיקיות הנוצר אוטומטית סביב קובץ האירוע:</h3>
+<p>כאשר שומרים תיק בנתיב משותף (לדוגמה <code dir="ltr">S:\SOC_Cases\INC-2026-408\INC-2026-408.fox</code>), המערכת יוצרת אוטומטית:</p>
+<ul>
+<li><strong><code dir="ltr">INC-2026-408.fox</code></strong> (או <code dir="ltr">.sqlite</code> / <code dir="ltr">.db</code>): קובץ ה-Master המאוחד (נכתב באופן אטומי דרך קובץ <code dir="ltr">.wal</code> זמני ושינוי שם אטומי עם מנגנון Retry של עד <code dir="ltr">5000ms</code> למניעת שגיאות <code dir="ltr">EBUSY</code> ב-SMB).</li>
+<li><strong><code dir="ltr">INC-2026-408_case_data/analysts/&lt;analyst_id&gt;.json</code></strong>: קובץ דלתא עצמאי לכל בקר. כל בקר כותב אך ורק לקובץ שלו — ולכן אפס התנגשויות כתיבה ברמת מערכת הקבצים!</li>
+<li><strong><code dir="ltr">INC-2026-408_case_data/journal/audit.ndjson</code></strong>: יומן ביקורת רציף (<code dir="ltr">Append-Only</code>) המתעד חותמות זמן, מזהי <code dir="ltr">UUIDv7</code> ומיזוגים לצורכי פורנזיקה וביקורת.</li>
+<li><strong>שחזור מקריסה מקומית (<code dir="ltr">Crash Recovery</code>)</strong>: בנוסף לכונן הרשת, כל עמדה שומרת תמונת מצב מקומית אוטומטית בתיקיית <code dir="ltr">%APPDATA%\Aurora\aurora_session_recovery.json</code>.</li>
+</ul>
+<h3>דרישות הרשאות מומלצות בכונן הרשת:</h3>
+<ol>
+<li>צרו תיקייה ייעודית לכל אירוע (למשל <code dir="ltr">\\soc-fs01\Cases\INC-2026-XXX\</code>).</li>
+<li>העניקו לקבוצת האבטחה של בקרי ה-SOC הרשאות <strong><code dir="ltr">Modify</code> (קריאה/כתיבה/שינוי שם)</strong> על תיקיית האירוע (נדרש עבור החלפת קובצי <code dir="ltr">.wal</code> אטומיים).</li>
+</ol>
+<hr class="sop-divider">
+<h2>2. פתיחת תיק אירוע חדש והפעלת תבניות Playbook (<code dir="ltr">IR Playbooks</code>)</h2>
+<p>עם פתיחת אירוע משמעותי, מנהל ה-SOC או ראש הצוות פותח את תיק האירוע ומגדיר את משימות החובה הראשוניות לצוות:</p>
+<ol>
+<li>לחצו בתפריט התיק השמאלי העליון על <strong><code dir="ltr">New Case &amp; Playbook…</code></strong> (<code dir="ltr">Ctrl+N</code>) או על כפתור <strong><code dir="ltr">Load Playbook / New Case</code></strong> במסך הראשי.</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_09_admin_new_case_playbooks.png" alt="פתיחת תיק אירוע חדש ובחירת תבנית Playbook"><figcaption>פתיחת תיק אירוע חדש ובחירת תבנית Playbook</figcaption></figure>
+<ol>
+<li><strong><code dir="ltr">①</code> מזהה התיק ויחידה עסקית</strong>: הזינו מזהה תקני (למשל <code dir="ltr">INC-2026-409</code>) ואת שם המערכת/הלקוח הפנימי.</li>
+<li><strong><code dir="ltr">②</code> בחירת תבנית תרחיש (<code dir="ltr">Playbook Template</code>)</strong>:</li>
+</ol>
+<ul>
+<li><strong>Ransomware &amp; Extortion</strong>: משימות בידוד, חסימת SMB, בדיקת איפוס <code dir="ltr">KRBTGT</code> ואיתור נקודת חדירה.</li>
+<li><strong>BEC / Cloud Account Takeover</strong>: בדיקת חוקי העברה בתיבת דוא״ל, ביטול אסימוני OAuth/MFA וניתוח התחברויות חריגות.</li>
+<li><strong>Phishing &amp; Malware Triage</strong>: ניתוח כותרות מייל, חילוץ קבצים מצורפים וחיפוש נמענים נוספים בארגון.</li>
+<li><strong>Insider / Data Exfiltration</strong>: בדיקת נפחי העלאה לענן, התקני USB והרשאות גישה למאגרים רגישים.</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">③</code> יצירה או הוספה לתיק קיים</strong>:</li>
+</ol>
+<ul>
+<li><strong><code dir="ltr">Create Fresh Case</code></strong>: פותח תיק חדש נקי עם כל משימות ה-Playbook בטבלת <code dir="ltr">Action Items</code>.</li>
+<li><strong><code dir="ltr">Add Playbook Tasks to Current Case</code></strong>: מוסיף את משימות התבנית שנבחרה לתוך תיק אירוע שכבר מתנהל (למשל כאשר אירוע פישינג מתפתח לאירוע כופרה!).</li>
+</ul>
+<ol>
+<li>שמרו מיד את התיק בכונן המשותף באמצעות <strong><code dir="ltr">Ctrl+S</code></strong>.</li>
+</ol>
+<hr class="sop-divider">
+<h2>3. בקרת איכות, נעילת Master ומיזוג עבודת האנליסטים (<code dir="ltr">Merge &amp; Conflict Resolution</code>)</h2>
+<p>למנהל האירוע שליטה מלאה על אופן העריכה של תיק ה-<code dir="ltr">Master</code>:</p>
+<h3>א. הגבלת עריכה ישירה על <code dir="ltr">Master</code> (מומלץ באירועים מרובי משתתפים)</h3>
+<ul>
+<li>לחצו על סמל ההגדרות <strong><code dir="ltr">⚙</code> (<code dir="ltr">Settings &amp; Controls</code>)</strong> בפינה הימנית העליונה.</li>
+<li>בטלו את הסימון מ-<strong><code dir="ltr">Allow Direct Master Edits</code></strong>.</li>
+<li>מרגע זה, לשונית ה-<code dir="ltr">Master</code> עוברת למצב <strong>קריאה בלבד (<code dir="ltr">Read-Only Reference</code>)</strong>, וכל בקר מחויב להזין נתונים בלשונית האנליסט שלו ולהגישם למיזוג מבוקר.</li>
+</ul>
+<h3>ב. ביצוע מיזוג ויישוב התנגשויות (<code dir="ltr">Merge Review</code>)</h3>
+<p>כאשר מופיע מונה כחול על כפתור <strong><code dir="ltr">Merge</code></strong> בסרגל העליון, משמעות הדבר שקיימים ממצאי טיוטה הממתינים לאישור:</p>
+<figure class="sop-figure"><img src="images/sop_10_admin_merge_conflicts.png" alt="חלון בקרת מיזוג ממצאים ויישוב התנגשויות"><figcaption>חלון בקרת מיזוג ממצאים ויישוב התנגשויות</figcaption></figure>
+<ol>
+<li><strong><code dir="ltr">①</code> כותרת חלון המיזוג</strong>: מציגה את סביבת הבקר שנבדקת כעת למיזוג אל תיק ה-<code dir="ltr">Master</code>.</li>
+<li><strong><code dir="ltr">②</code> כרטיסי סיכום ובדיקת שינויים פרטנית</strong>:</li>
+</ol>
+<ul>
+<li><strong>רשומה חדשה (<code dir="ltr">+ New Record</code>)</strong>: בחרו <strong><code dir="ltr">Include</code></strong> לאישור או <strong><code dir="ltr">Skip</code></strong> לדילוג.</li>
+<li><strong>רשומה שעודכנה או התנגשות כפולה (<code dir="ltr">Modified</code> / <code dir="ltr">Conflict Flag</code>)</strong>: אם שני בקרים ערכו את אותו מזהה או הזינו את אותו IOC/שרת במקביל, המערכת תציג השוואה שדה-אחר-שדה (לפני ← אחרי) ותאפשר לבחור:</li>
+<li><strong><code dir="ltr">Update Existing</code></strong>: עדכון הרשומה הקיימת ב-<code dir="ltr">Master</code> לפי המידע החדש.</li>
+<li><strong><code dir="ltr">Keep Both</code></strong>: שמירת שתי הרשומות במקביל ללא איבוד מידע.</li>
+<li><strong><code dir="ltr">Skip</code></strong>: השארת גרסת ה-<code dir="ltr">Master</code> הקיימת ללא שינוי.</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">③</code> <code dir="ltr">Commit Merge to Master</code></strong>: לחיצה מבצעת כתיבה אטומית לקובץ ה-<code dir="ltr">Master</code> ומתעדת את פעולת המיזוג ביומן הביקורת (<code dir="ltr">audit.ndjson</code>).</li>
+</ol>
+<hr class="sop-divider">
+<h2>4. חיבור שרת מודל שפה מקומי / ארגוני (<code dir="ltr">Local &amp; Enterprise LLM Configuration</code>)</h2>
+<p>כדי לאפשר לבקרי ה-SOC להשתמש בכפתור <strong><code dir="ltr">AI Extract</code></strong> על גבי מודל שפה מבלי שמידע רגיש יצא מהארגון:</p>
+<ol>
+<li>לחצו על כפתור ההגדרות <strong><code dir="ltr">⚙</code></strong> בפינה הימנית העליונה ובחרו <strong><code dir="ltr">AI / LLM Settings…</code></strong> (או <code dir="ltr">Ctrl+,</code>).</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_11_admin_ai_settings.png" alt="הגדרת שרת LLM מקומי ובדיקת חיבור"><figcaption>הגדרת שרת LLM מקומי ובדיקת חיבור</figcaption></figure>
+<ol>
+<li><strong><code dir="ltr">①</code> בחירת תשתית (<code dir="ltr">Quick Endpoint Presets</code>)</strong>:</li>
+</ol>
+<ul>
+<li><strong><code dir="ltr">Ollama</code></strong>: ברירת מחדל לשרת מקומי/ארגוני (<code dir="ltr">http://localhost:11434/v1</code> או כתובת שרת GPU פנימי כגון <code dir="ltr">http://10.10.50.25:11434/v1</code>).</li>
+<li><strong><code dir="ltr">LM Studio</code></strong>: שרת מקומי בפורט <code dir="ltr">1234</code> (<code dir="ltr">http://localhost:1234/v1</code>).</li>
+<li><strong><code dir="ltr">Open WebUI</code> / <code dir="ltr">vLLM</code></strong>: חיבור לשער AI פנים-ארגוני מרובה משתמשים.</li>
+<li><strong><code dir="ltr">Gemini API</code></strong>: לחיבור ענן מאובטח (בסביבות המחוברות לאינטרנט ומאושרות לפי מדיניות הארגון).</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">②</code> כתובת ה-Endpoint ומפתח API</strong>:</li>
+</ol>
+<ul>
+<li>הזינו את כתובת ה-URL התואמת לתקן OpenAI (<code dir="ltr">/v1</code>).</li>
+<li><strong>אבטחת מפתחות (<code dir="ltr">API Key</code>)</strong>: המפתח נשמר אך ורק בקובץ הגדרות מקומי בעמדה (<code dir="ltr">aurora_ai_settings.json</code>) <strong>ולעולם אינו נשמר בתוך קובץ התיק המשותף (<code dir="ltr">.fox</code>)</strong>!</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">③</code> בחירת מודל (<code dir="ltr">Model Name</code>)</strong>: לחצו על <strong><code dir="ltr">↻ Fetch Models</code></strong> לשליפת רשימת המודלים המותקנים בשרת (למשל <code dir="ltr">llama3.1:8b-instruct</code> או <code dir="ltr">qwen2.5-coder:14b</code>). מומלץ להשאיר <code dir="ltr">Temperature</code> על <code dir="ltr">0.1</code> לקבלת פלט JSON מדויק ועקבי.</li>
+<li><strong><code dir="ltr">④</code> + <code dir="ltr">⑤</code> בדיקה ושמירה</strong>: לחצו על <strong><code dir="ltr">Test Connection</code></strong> — ודאו שמופיע חיווי ירוק עם זמן השהיה (<code dir="ltr">ms</code>), ולחצו <strong><code dir="ltr">Save AI Settings</code></strong>. נקודה ירוקה תופיע קבוע ליד סמל ההגדרות בסרגל העליון.</li>
+</ol>
+<div class="sop-callout note"><div class="callout-head">דגש טכני</div><div><strong>עבודה ברשת מבודדת ללא שרת GPU:</strong> גם אם אין שרת LLM פעיל ברשת, המערכת כוללת מנוע Offline מובנה (<code dir="ltr">Instant Offline Parse</code>) הפועל ללא שום חיבור רשת.</div></div>
+<hr class="sop-divider">
+<h2>5. הגדרות תיק ואינטגרציות מודיעין (<code dir="ltr">Case Details, MISP &amp; VirusTotal</code>)</h2>
+<p>לחיבור התיק למערכות שיתוף מודיעין תקיפה ובדיקת מוניטין קבצים:</p>
+<ol>
+<li>לחצו בתפריט התיק השמאלי העליון על <strong><code dir="ltr">Case Details &amp; APIs…</code></strong> (או דרך תפריט <code dir="ltr">⚙</code> הימני -&gt; <code dir="ltr">MISP &amp; VirusTotal APIs…</code>).</li>
+</ol>
+<figure class="sop-figure"><img src="images/sop_12_admin_case_misp_vt.png" alt="הגדרת פרטי תיק, חיבור MISP ו-VirusTotal"><figcaption>הגדרת פרטי תיק, חיבור MISP ו-VirusTotal</figcaption></figure>
+<ul>
+<li><strong><code dir="ltr">①</code> מעבר בין לשוניות ההגדרה</strong>:</li>
+<li><strong><code dir="ltr">Case Details</code></strong>: עדכון מזהה האירוע, שם הלקוח/החטיבה, תאריך פתיחה ותקציר מנהלים (המוזרק אוטומטית לדו״חות ה-<code dir="ltr">SitRep</code>).</li>
+<li><strong><code dir="ltr">MISP Threat Sharing</code> (<code dir="ltr">②</code>)</strong>: הזנת כתובת שרת ה-MISP הארגוני, מפתח ה-API ומזהה האירוע (<code dir="ltr">Event ID</code>), ולחיצה על <strong><code dir="ltr">Test MISP Connection</code></strong>. לאחר החיבור, אנליסטים יוכלו ללחוץ קליק ימני על שורות בטבלאות <code dir="ltr">Malware</code> ו-<code dir="ltr">Network Indicators</code> ולשלוח מזהים ישירות ל-MISP (<code dir="ltr">Send to MISP</code>).</li>
+<li><strong><code dir="ltr">VirusTotal</code></strong>: הזנת מפתח API ובדיקת תקשורת (<code dir="ltr">Test VT Key</code>), המאפשרת בדיקת Hash ישירות מתפריט הקליק הימני בטבלת <code dir="ltr">Malware / Tools</code>.</li>
+<li><strong><code dir="ltr">③</code> <code dir="ltr">Save Configuration</code></strong>: שמירת ההגדרות בתיק האירוע.</li>
+</ul>
+<hr class="sop-divider">
+<h2>6. ניהול והתאמה אישית מלאה בסטודיו המערכת (<code dir="ltr">Customization Studio</code>)</h2>
+<p>אחד הכלים החזקים ביותר למנהלי SOC הוא <strong>סטודיו ההתאמה האישית (<code dir="ltr">Customize &amp; Templates</code>)</strong>, הממוקם בתחתית סרגל הצד השמאלי (<code dir="ltr">①</code> בתמונה) וגם בתפריט <code dir="ltr">⚙</code>.</p>
+<p>כלי זה מאפשר להתאים את Aurora IR בדיוק לשפה, לטרמינולוגיה ולנהלים של הארגון שלכם — ולהפיץ קובץ תצורה אחיד לכל עמדות ה-SOC!</p>
+<figure class="sop-figure"><img src="images/sop_13_admin_customization_studio.png" alt="סטודיו ההתאמה האישית למנהלי מערכת"><figcaption>סטודיו ההתאמה האישית למנהלי מערכת</figcaption></figure>
+<h3>ארבע לשוניות הניהול בסטודיו (<code dir="ltr">②</code> ו-<code dir="ltr">③</code> בתמונה):</h3>
+<ol>
+<li><strong><code dir="ltr">1. Sidebar Tabs &amp; UI</code> (ניהול לשוניות וממשק)</strong>:</li>
+</ol>
+<ul>
+<li><strong>החלפת שפת סרגל הצד (<code dir="ltr">Sidebar Labels</code>)</strong>: מעבר בלחיצה אחת בין תוויות ב-<strong><code dir="ltr">עברית</code></strong> לתוויות ב-<strong><code dir="ltr">English</code></strong>.</li>
+<li><strong>הסתרת מודולים לא רלוונטיים</strong>: הסירו סימון <code dir="ltr">✓</code> בעמודת <code dir="ltr">VISIBLE</code> מלשוניות שהצוות אינו משתמש בהן כדי לשמור על ממשק נקי ופשוט לבקרי Tier 1.</li>
+<li><strong>שינוי שמות וסידור מחדש</strong>: שנו כל שם לשונית למונח הנהוג אצלכם ביחידה ושנו את סדר ההופעה באמצעות חצי <code dir="ltr">↑</code> / <code dir="ltr">↓</code>.</li>
+<li><strong>בחירת מסך פתיחה (<code dir="ltr">Startup View</code>)</strong>: קבעו איזה מסך ייפתח אוטומטית בהפעלת התוכנה (<code dir="ltr">Case Overview</code> מומלץ).</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">2. IR Playbook Templates</code> (ניהול תבניות תגובה לאירועים)</strong>:</li>
+</ol>
+<ul>
+<li>עריכה, הוספה ומחיקה של תבניות ה-Playbook הארגוניות.</li>
+<li>לכל תבנית ניתן להגדיר שם, תיאור, תקציר התחלתי ורשימת משימות מובנית (<code dir="ltr">Containment | תיאור משימה</code>) שתוזרק אוטומטית בפתיחת אירוע חדש.</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">3. Dropdowns &amp; Taxonomy</code> (ניהול רשימות הערכים בטבלאות)</strong>:</li>
+</ol>
+<ul>
+<li>התאמה מלאה של הערכים הנפתחים בטבלאות המערכת: סוגי אירועים (<code dir="ltr">Event Types</code>), שלבי תקיפה (<code dir="ltr">Kill Chain</code> / <code dir="ltr">MITRE ATT&amp;CK</code>), סיווגי שרתים (<code dir="ltr">System Types</code>), סטטוסי משימות וסוגי ראיות פורנזיות.</li>
+</ul>
+<ol>
+<li><strong><code dir="ltr">4. SitRep &amp; Team Branding</code> (מיתוג הצוות ותבנית דו״ח הנהלה)</strong>:</li>
+</ol>
+<ul>
+<li>הגדרת <strong>שם היחידה / ה-SOC</strong> (לדוגמה: <code dir="ltr">מרכז הגנת סייבר ארגוני — CSIRT</code>) וסיווג האבטחה הדיפולטיבי (<code dir="ltr">TLP:AMBER+STRICT</code> / <code dir="ltr">שמור</code>).</li>
+<li>בחירה אילו פרקים יופיעו כברירת מחדל בדו״חות ה-<code dir="ltr">SitRep</code> שבקרי המשמרת מפיקים.</li>
+</ul>
+<h3>הפצת תצורה אחידה לכל עמדות ה-SOC (<code dir="ltr">Export / Import Team Config</code>):</h3>
+<ol>
+<li>לאחר שעיצבתם את הלשוניות, ה-Playbooks, המילונים ותבנית ה-SitRep בעמדת המנהל — לחצו בראש מסך הסטודיו על <strong><code dir="ltr">Export Team Config</code></strong> ושמרו קובץ <code dir="ltr">aurora_team_config.json</code> בתיקייה משותפת.</li>
+<li>בכל עמדת בקר SOC חדשה, היכנסו ל-<code dir="ltr">Customize &amp; Templates</code>, לחצו על <strong><code dir="ltr">Import Config</code></strong>, ובחרו את הקובץ המשותף — העמדה תקבל מיד את כל ההגדרות הארגוניות שלכם!</li>
+</ol>
+<hr class="sop-divider">
+<h2>7. תחזוקה שוטפת ופתרון תקלות למנהלי מערכת</h2>
+<div class="table-wrap"><table class="sop-table"><thead><tr>
+<th>תרחיש / תקלה</th>
+<th>סיבה אפשרית</th>
+<th>פתרון מומלץ למנהל מערכת</th>
+</tr></thead><tbody>
+<tr>
+<td>בקר מדווח שאינו מצליח לערוך שורות בלשונית <code dir="ltr">Master</code></td>
+<td>מצב <code dir="ltr">Allow Direct Master Edits</code> כבוי (הגנת בקרת איכות פעילה)</td>
+<td>הנחו את הבקר לפתוח לשונית אישית (<code dir="ltr">+ Analyst</code>) ולבצע עריכה משם, או הפעילו <code dir="ltr">Allow Direct Master Edits</code> בתפריט <code dir="ltr">⚙</code>.</td>
+</tr>
+<tr>
+<td>בדיקת <code dir="ltr">Test Connection</code> לשרת Ollama נכשלת</td>
+<td>שרת ה-Ollama מאזין ל-<code dir="ltr">127.0.0.1</code> בלבד ולא לרשת הפנימית</td>
+<td>בשרת ה-Ollama הגדירו משתנה סביבה <code dir="ltr">OLLAMA_HOST=0.0.0.0:11434</code> ופתחו פורט <code dir="ltr">11434</code> מ-VLAN ה-SOC בלבד.</td>
+</tr>
+<tr>
+<td>תחנת קצה כבתה פתאומית לפני לחיצת <code dir="ltr">Ctrl+S</code></td>
+<td>הפסקת חשמל / סגירה כפויה של תהליך</td>
+<td>בפתיחה הבאה של <code dir="ltr">Aurora.exe</code> באותה עמדה, המערכת תשחזר אוטומטית את המצב האחרון מקובץ ה-Crash Recovery המקומי.</td>
+</tr>
+<tr>
+<td>צורך בגיבוי או העברת תיק סגור לארכיון</td>
+<td>סגירת אירוע ושימור ראיות</td>
+<td>העתיקו את קובץ ה-<code dir="ltr">.fox</code> <strong>יחד עם תיקיית ה-<code dir="ltr">_case_data</code> הצמודה אליו</strong> (המכילה את יומן הביקורת <code dir="ltr">audit.ndjson</code>) וייצאו דו״ח <code dir="ltr">SitRep</code> בפורמט HTML.</td>
+</tr>
+</tbody></table></div>
+    </div>
+</body>
+</html>

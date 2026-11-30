@@ -17,31 +17,37 @@ var ALL_GRIDS = [
     { name: 'grd_evidence', cfg: 'grd_evidence' }
 ];
 
+function setColDropdownItems(grid, field, items) {
+    if (!grid || typeof grid.getColumn !== 'function') return;
+    var col = grid.getColumn(field);
+    if (col && col.editable) col.editable.items = items;
+}
+
 function propagateDropdownLookups() {
     if (!lockedByMe) return;
     var inv = case_data.investigators || [];
     var sys = case_data.systems || [];
     var mal = case_data.malware || [];
 
-    if (w2ui.grd_timeline.getColumn('owner').editable) w2ui.grd_timeline.getColumn('owner').editable.items = inv;
-    if (w2ui.grd_timeline.getColumn('event_host').editable) w2ui.grd_timeline.getColumn('event_host').editable.items = sys;
-    if (w2ui.grd_timeline.getColumn('event_source_host').editable) w2ui.grd_timeline.getColumn('event_source_host').editable.items = sys;
-    if (w2ui.grd_timeline.getColumn('direction').editable) w2ui.grd_timeline.getColumn('direction').editable.items = case_data.direction;
-    if (w2ui.grd_timeline.getColumn('killchain').editable) w2ui.grd_timeline.getColumn('killchain').editable.items = case_data.killchain;
+    setColDropdownItems(w2ui.grd_timeline, 'owner', inv);
+    setColDropdownItems(w2ui.grd_timeline, 'event_host', sys);
+    setColDropdownItems(w2ui.grd_timeline, 'event_source_host', sys);
+    setColDropdownItems(w2ui.grd_timeline, 'direction', case_data.direction);
+    setColDropdownItems(w2ui.grd_timeline, 'killchain', case_data.killchain);
 
-    if (w2ui.grd_investigated_systems.getColumn('analyst').editable) w2ui.grd_investigated_systems.getColumn('analyst').editable.items = inv;
-    if (w2ui.grd_investigated_systems.getColumn('hostname').editable) w2ui.grd_investigated_systems.getColumn('hostname').editable.items = sys;
+    setColDropdownItems(w2ui.grd_investigated_systems, 'analyst', inv);
+    setColDropdownItems(w2ui.grd_investigated_systems, 'hostname', sys);
 
-    if (w2ui.grd_malware.getColumn('hostname').editable) w2ui.grd_malware.getColumn('hostname').editable.items = sys;
-    if (w2ui.grd_network.getColumn('malware').editable) w2ui.grd_network.getColumn('malware').editable.items = mal;
+    setColDropdownItems(w2ui.grd_malware, 'hostname', sys);
+    setColDropdownItems(w2ui.grd_network, 'malware', mal);
 
-    if (w2ui.grd_exfiltration.getColumn('stagingsystem').editable) w2ui.grd_exfiltration.getColumn('stagingsystem').editable.items = sys;
-    if (w2ui.grd_exfiltration.getColumn('original').editable) w2ui.grd_exfiltration.getColumn('original').editable.items = sys;
-    if (w2ui.grd_exfiltration.getColumn('exfil_to').editable) w2ui.grd_exfiltration.getColumn('exfil_to').editable.items = sys;
+    setColDropdownItems(w2ui.grd_exfiltration, 'stagingsystem', sys);
+    setColDropdownItems(w2ui.grd_exfiltration, 'original', sys);
+    setColDropdownItems(w2ui.grd_exfiltration, 'exfil_to', sys);
 
-    if (w2ui.grd_actions.getColumn('owner').editable) w2ui.grd_actions.getColumn('owner').editable.items = inv;
-    if (w2ui.grd_casenotes.getColumn('owner').editable) w2ui.grd_casenotes.getColumn('owner').editable.items = inv;
-    if (w2ui.grd_evidence.getColumn('provider').editable) w2ui.grd_evidence.getColumn('provider').editable.items = inv;
+    setColDropdownItems(w2ui.grd_actions, 'owner', inv);
+    setColDropdownItems(w2ui.grd_casenotes, 'owner', inv);
+    setColDropdownItems(w2ui.grd_evidence, 'provider', inv);
 }
 
 /**
