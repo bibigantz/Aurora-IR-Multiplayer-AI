@@ -83,57 +83,62 @@ function isCurrentWorkspaceEditable() {
  * - Active analyst's non-locking staging shard (`analyst_shards[active_workspace_id]`), OR
  * - `master_case_data` (only when `active_workspace_id === 'master'` and `master_direct_edit === true`).
  */
-function syncAllChanges() {
-    // Clear any temporary grid filter search before reading/saving records?
-    // Note: in w2ui, `grid.records` ALWAYS retains all records even during `grid.search()`.
-    var liveCollections = {};
-    for (var i = 0; i < GRID_TO_COLLECTION.length; i++) {
-        var map = GRID_TO_COLLECTION[i];
-        var g = w2ui[map.grid];
-        if (!g) continue;
-        g.save();
-        liveCollections[map.col] = persistenceEngine.deepClone(g.records || []);
-    }
+var _isSyncingChanges = false;
 
-    if (active_workspace_id === 'master') {
-        if (master_direct_edit) {
-            var masterAuthor = { id: 'master', name: 'Master Direct', callsign: 'LEAD', color: '#007AFF' };
-            for (var m = 0; m < GRID_TO_COLLECTION.length; m++) {
-                var colName = GRID_TO_COLLECTION[m].col;
-                var list = liveCollections[colName] || [];
-                for (var r = 0; r < list.length; r++) {
-                    persistenceEngine.ensureRecordMetadata(list[r], masterAuthor, 'merged');
-                    list[r].sync_status = 'merged';
-                    list[r]._workspace_op = 'master';
-                    list[r].recid = r + 1;
+function syncAllChanges() {
+    if (_isSyncingChanges) return;
+    _isSyncingChanges = true;
+    try {
+        var liveCollections = {};
+        for (var i = 0; i < GRID_TO_COLLECTION.length; i++) {
+            var map = GRID_TO_COLLECTION[i];
+            var g = w2ui[map.grid];
+            if (!g) continue;
+            g.save();
+            liveCollections[map.col] = persistenceEngine.deepClone(g.records || []);
+        }
+
+        if (active_workspace_id === 'master') {
+            if (master_direct_edit) {
+                var masterAuthor = { id: 'master', name: 'Master Direct', callsign: 'LEAD', color: '#007AFF' };
+                for (var m = 0; m < GRID_TO_COLLECTION.length; m++) {
+                    var colName = GRID_TO_COLLECTION[m].col;
+                    var list = liveCollections[colName] || [];
+                    for (var r = 0; r < list.length; r++) {
+                        persistenceEngine.ensureRecordMetadata(list[r], masterAuthor, 'merged');
+                        list[r].sync_status = 'merged';
+                        list[r]._workspace_op = 'master';
+                        list[r].recid = r + 1;
+                    }
+                    master_case_data[colName] = list;
                 }
-                master_case_data[colName] = list;
+            }
+            case_data = persistenceEngine.deepClone(master_case_data);
+        } else {
+            var profile = getActiveAnalystProfile();
+            var updatedShard = persistenceEngine.extractAnalystDeltaFromComposite(
+                master_case_data,
+                liveCollections,
+                profile,
+                analyst_shards[active_workspace_id]
+            );
+            analyst_shards[active_workspace_id] = updatedShard;
+
+            var composite = persistenceEngine.buildCompositeViewForAnalyst(master_case_data, updatedShard);
+            case_data = persistenceEngine.deepClone(master_case_data);
+            for (var c = 0; c < GRID_TO_COLLECTION.length; c++) {
+                var cname = GRID_TO_COLLECTION[c].col;
+                case_data[cname] = composite[cname];
             }
         }
-        case_data = persistenceEngine.deepClone(master_case_data);
-    } else {
-        var profile = getActiveAnalystProfile();
-        var updatedShard = persistenceEngine.extractAnalystDeltaFromComposite(
-            master_case_data,
-            liveCollections,
-            profile,
-            analyst_shards[active_workspace_id]
-        );
-        analyst_shards[active_workspace_id] = updatedShard;
 
-        // Rebuild composite case_data so lookup lists & charts reflect Master + Analyst Drafts
-        var composite = persistenceEngine.buildCompositeViewForAnalyst(master_case_data, updatedShard);
-        case_data = persistenceEngine.deepClone(master_case_data);
-        for (var c = 0; c < GRID_TO_COLLECTION.length; c++) {
-            var cname = GRID_TO_COLLECTION[c].col;
-            case_data[cname] = composite[cname];
+        if (typeof updateMultiplayerChrome === 'function') {
+            updateMultiplayerChrome();
         }
+        scheduleCrashRecoverySave();
+    } finally {
+        _isSyncingChanges = false;
     }
-
-    if (typeof updateMultiplayerChrome === 'function') {
-        updateMultiplayerChrome();
-    }
-    scheduleCrashRecoverySave();
 }
 
 var _recoverySaveTimer = null;
@@ -247,8 +252,11 @@ function loadActiveWorkspaceIntoGrids() {
         applyWorkspaceFilterPill(active_filter_mode, true);
     }
 
-    // Re-render visual views if currently active
-    if (active_module_id === 'vis_timeline') {
+    // Re-render active custom or visual views on workspace reload
+    if (active_module_id === 'overview' && typeof renderCaseOverviewDashboard === 'function') {
+        var ovHost = document.getElementById('custom-view-host');
+        if (ovHost) renderCaseOverviewDashboard(ovHost);
+    } else if (active_module_id === 'vis_timeline') {
         showTimelineView(true);
     } else if (active_module_id === 'lateral') {
         showLateralMovement(true);

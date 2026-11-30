@@ -159,10 +159,6 @@
         syncPrefsPopoverUI();
 
         window.updateSidebarNonZeroCounts();
-        if (active_module_id === 'overview' && typeof renderCaseOverviewDashboard === 'function') {
-            var cHost = document.getElementById('custom-view-host');
-            if (cHost) renderCaseOverviewDashboard(cHost);
-        }
         if (typeof renderQuickAddBar === 'function') {
             renderQuickAddBar();
         }

@@ -4,10 +4,13 @@
 
 function selectModule(moduleId) {
     if (!moduleId) return;
-    try {
-        syncAllChanges();
-    } catch (syncErr) {
-        console.warn('syncAllChanges warning during navigation:', syncErr);
+    var prevWasGrid = ['overview', 'help_guide', 'studio_settings', 'vis_timeline', 'lateral', 'activity'].indexOf(active_module_id) === -1;
+    if (prevWasGrid) {
+        try {
+            syncAllChanges();
+        } catch (syncErr) {
+            console.warn('syncAllChanges warning during navigation:', syncErr);
+        }
     }
     active_module_id = moduleId;
 

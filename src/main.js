@@ -67,6 +67,36 @@ function createWindow() {
 
     win.loadFile('index.html')
 
+    var diagArg = process.argv.find(function (a) { return a.indexOf('--aurora-diag=') === 0; })
+    if (diagArg) {
+        var diagFile = diagArg.split('=')[1]
+        var diagData = { stage: 'init', logs: [] }
+        var flushDiag = function () {
+            try { require('fs').writeFileSync(diagFile, JSON.stringify(diagData, null, 2)) } catch (_) {}
+        }
+        flushDiag()
+        win.webContents.on('console-message', function (_e, lvl, msg, ln, src) {
+            diagData.logs.push({ lvl: lvl, msg: msg, ln: ln, src: src })
+            flushDiag()
+        })
+        win.webContents.on('dom-ready', function () {
+            diagData.stage = 'dom-ready'
+            flushDiag()
+            setTimeout(function () {
+                win.webContents.executeJavaScript(
+                    '(function(){ var t0=Date.now(); document.getElementById("btn-help-top").click(); var t1=Date.now(); var h=document.getElementById("custom-view-host"); var r=h.getBoundingClientRect(); var title=h.querySelector("h2")?h.querySelector("h2").textContent:"NONE"; document.getElementById("btn-help-top").click(); var t2=Date.now(); var ovTitle=h.querySelector("h2")?h.querySelector("h2").textContent:"NONE"; return { helpMs:t1-t0, ovMs:t2-t1, w:r.width, h:r.height, helpTitle:title, ovTitle:ovTitle, active:active_module_id }; })()',
+                    false,
+                    function (res) {
+                        diagData.stage = 'done'
+                        diagData.result = res
+                        flushDiag()
+                        process.exit(0)
+                    }
+                )
+            }, 900)
+        })
+    }
+
     var template = [
         {
             label: 'Aurora IR',

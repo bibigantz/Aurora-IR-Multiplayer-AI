@@ -78,7 +78,6 @@
 
     window.renderCaseOverviewDashboard = function (container) {
         if (!container) return;
-        syncAllChanges();
 
         var tl = case_data.timeline || [];
         var invSys = case_data.investigated_systems || [];
