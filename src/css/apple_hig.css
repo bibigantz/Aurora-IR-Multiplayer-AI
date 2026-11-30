@@ -106,6 +106,7 @@ html, body {
 }
 
 #aurora-topbar {
+    position: relative;
     height: 46px;
     min-height: 46px;
     display: grid;
@@ -118,6 +119,54 @@ html, body {
     border-bottom: var(--border-hairline);
     z-index: 40;
     user-select: none;
+}
+
+/* Sleek Top Loading Progress Bar (Non-Blocking, Chromium 69 Compatible) */
+#aurora-loading-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+    z-index: 60;
+    background: rgba(0, 122, 255, 0.12);
+}
+
+#aurora-loading-bar.active {
+    opacity: 1;
+}
+
+#aurora-loading-bar-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -35%;
+    width: 35%;
+    background: linear-gradient(90deg, #007AFF 0%, #5AC8FA 100%);
+    border-radius: 2px;
+    animation: aurora-bar-sweep 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+#aurora-loading-bar.done #aurora-loading-bar-fill {
+    animation: none;
+    left: 0;
+    width: 100%;
+    transition: width 160ms ease;
+}
+
+#aurora-loading-bar.done {
+    opacity: 0;
+    transition: opacity 220ms ease 80ms;
+}
+
+@keyframes aurora-bar-sweep {
+    0% { left: -35%; width: 35%; }
+    55% { left: 35%; width: 45%; }
+    100% { left: 100%; width: 25%; }
 }
 
 .topbar-left {

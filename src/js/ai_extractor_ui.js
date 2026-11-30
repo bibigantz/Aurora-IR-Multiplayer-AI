@@ -268,8 +268,10 @@
         statusBanner.innerHTML = '<span style="color:var(--accent-blue);font-weight:500;">' +
             (mode === 'heuristic' ? 'Running deterministic DFIR heuristic extraction…' : 'Extracting structured entities via Local LLM (' + esc(_aiConfig.model) + ')…') +
             '</span>';
+        if (typeof auroraShowLoadingBar === 'function') auroraShowLoadingBar();
 
         sendIpcAsync('aurora:ai:extractPayload', [raw, _aiConfig, { mode: mode || 'llm' }], function (res) {
+            if (typeof auroraHideLoadingBar === 'function') auroraHideLoadingBar();
             if (res && res.ok && res.entities) {
                 statusBanner.innerHTML = '<span class="hig-pill hig-pill-green">✓ Extracted via ' + esc(res.model || mode) + ' (' + res.latencyMs + ' ms)</span> ' +
                     '<span style="color:var(--text-secondary);margin-left:6px;">Review, edit inline, or uncheck items below before staging to your workspace.</span>';

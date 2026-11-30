@@ -251,16 +251,38 @@ function openMispAddNetworkPopup(recid) {
 //////// Timeline View ////////
 ///////////////////////////////
 
+var _visTimelineInstance = null;
+var _visNetworkInstance = null;
+var _activityChartInstance = null;
+
+function normalizeVisDate(rawDate) {
+    if (!rawDate) return null;
+    if (rawDate instanceof Date) return isNaN(rawDate.getTime()) ? null : rawDate;
+    var s = String(rawDate).trim();
+    if (!s) return null;
+    var isoTry = s.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)/, '$1T$2');
+    var parsed = new Date(isoTry);
+    if (!isNaN(parsed.getTime())) return parsed;
+    var fallback = new Date(s);
+    return isNaN(fallback.getTime()) ? null : fallback;
+}
+
+function unwrapFieldText(val) {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'object') return val.text || val.name || '';
+    return String(val);
+}
+
 function timeline2vis(tl) {
     var vis_array = [];
     for (var i = 0; i < tl.length; i++) {
         if (!tl[i].visual) continue;
-        var event_data = tl[i].event_data || '';
-        var start = tl[i].date_time;
-        if (!start) continue;
+        var event_data = unwrapFieldText(tl[i].event_data);
+        var parsedDate = normalizeVisDate(tl[i].date_time);
+        if (!parsedDate) continue;
 
         var classname = 'misc';
-        var et = tl[i].event_type;
+        var et = unwrapFieldText(tl[i].event_type);
         if (et === 'EventLog') classname = 'log';
         else if (et === 'File') classname = 'file';
         else if (et === 'Human') classname = 'human';
@@ -272,15 +294,16 @@ function timeline2vis(tl) {
         else if (et === 'eMail') classname = 'email';
         else if (et === 'C2') classname = 'c2';
 
-        var host = tl[i].event_host || 'N/A';
-        var source_host = tl[i].event_source_host || 'N/A';
-        var systems = tl[i].direction === '<-' ? (host + ' ← ' + source_host) : (tl[i].direction === '->' ? (host + ' → ' + source_host) : host);
-        var event_type = et ? '<b>[' + et + ']</b> ' : '';
+        var host = unwrapFieldText(tl[i].event_host) || 'N/A';
+        var source_host = unwrapFieldText(tl[i].event_source_host) || 'N/A';
+        var dir = unwrapFieldText(tl[i].direction);
+        var systems = dir === '<-' ? (host + ' ← ' + source_host) : (dir === '->' ? (host + ' → ' + source_host) : host);
+        var event_type = et ? '<b>[' + escapeCellHtml(et) + ']</b> ' : '';
 
         vis_array.push({
             id: vis_array.length,
-            content: event_type + systems + '<br><small>' + event_data + '</small>',
-            start: start.toString(),
+            content: event_type + escapeCellHtml(systems) + '<br><small>' + escapeCellHtml(event_data) + '</small>',
+            start: parsedDate,
             className: classname
         });
     }
@@ -288,24 +311,31 @@ function timeline2vis(tl) {
 }
 
 function showTimelineView(skipSync) {
+    if (typeof auroraShowLoadingBar === 'function') auroraShowLoadingBar();
     if (!skipSync) syncAllChanges();
+    if (_visTimelineInstance && typeof _visTimelineInstance.destroy === 'function') {
+        try { _visTimelineInstance.destroy(); } catch (_) {}
+        _visTimelineInstance = null;
+    }
     w2ui.main_layout.content('main', '<div style="height:100%;width:100%" id="graph"></div>');
     setTimeout(function () {
+        if (active_module_id !== 'vis_timeline') return;
         var data = timeline2vis(case_data.timeline || []);
         if (data.length === 0) {
             $('#graph').html(
                 '<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-secondary);padding:32px;text-align:center;">' +
                 '  <div style="font-size:28px;margin-bottom:8px;">🕒</div>' +
                 '  <h3 style="margin:0 0 6px;color:var(--text-primary);">No Visualizable Timeline Events Yet</h3>' +
-                '  <p style="max-width:420px;margin:0;">Check the <strong>Visual</strong> checkbox on events in the Timeline grid (or extract events via <strong>Paste Payload</strong>) to plot them interactively here.</p>' +
+                '  <p style="max-width:420px;margin:0;">Check the <strong>Visual</strong> checkbox on events in the Timeline grid (or extract events via <strong>AI Extract</strong>) to plot them interactively here.</p>' +
                 '</div>'
             );
         } else {
             var container = document.getElementById('graph');
             if (container) {
-                new vis.Timeline(container, new vis.DataSet(data), { border: false });
+                _visTimelineInstance = new vis.Timeline(container, new vis.DataSet(data), { border: false });
             }
         }
+        if (typeof auroraHideLoadingBar === 'function') auroraHideLoadingBar();
     }, 20);
 }
 
@@ -395,10 +425,16 @@ function getLateralMovements(data) {
 }
 
 function showLateralMovement(skipSync) {
+    if (typeof auroraShowLoadingBar === 'function') auroraShowLoadingBar();
     if (!skipSync) syncAllChanges();
+    if (_visNetworkInstance && typeof _visNetworkInstance.destroy === 'function') {
+        try { _visNetworkInstance.destroy(); } catch (_) {}
+        _visNetworkInstance = null;
+    }
     w2ui.main_layout.content('main', '<div style="height:100%;width:100%" id="graph"></div>');
 
     setTimeout(function () {
+        if (active_module_id !== 'lateral') return;
         var data = getLateralMovements(case_data);
         if (data.nodes.length === 0) {
             $('#graph').html(
@@ -427,8 +463,9 @@ function showLateralMovement(skipSync) {
                     'Attacker Infra': { shape: 'icon', icon: { face: 'FontAwesome', code: '\uf21b', size: 46, color: '#FF3B30' } }
                 }
             };
-            new vis.Network(container, data, options);
+            _visNetworkInstance = new vis.Network(container, data, options);
         }
+        if (typeof auroraHideLoadingBar === 'function') auroraHideLoadingBar();
     }, 20);
 }
 
@@ -457,13 +494,19 @@ function getActivity(tl) {
 }
 
 function showActivityPlot(skipSync) {
+    if (typeof auroraShowLoadingBar === 'function') auroraShowLoadingBar();
     if (!skipSync) syncAllChanges();
+    if (_activityChartInstance && typeof _activityChartInstance.destroy === 'function') {
+        try { _activityChartInstance.destroy(); } catch (_) {}
+        _activityChartInstance = null;
+    }
     w2ui.main_layout.content('main', '<div style="width:100%;height:100%;padding:24px;position:relative;background:#fff;"><canvas id="chart"></canvas></div>');
     setTimeout(function () {
+        if (active_module_id !== 'activity') return;
         var chart = document.getElementById('chart');
         if (!chart) return;
         var data = getActivity(case_data.timeline || []);
-        new Chart(chart, {
+        _activityChartInstance = new Chart(chart, {
             type: 'bar',
             data: {
                 labels: timeseries_labels,
@@ -483,6 +526,7 @@ function showActivityPlot(skipSync) {
                 }
             }
         });
+        if (typeof auroraHideLoadingBar === 'function') auroraHideLoadingBar();
     }, 20);
 }
 

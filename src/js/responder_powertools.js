@@ -735,7 +735,25 @@
             clearInputs(['qa-note-txt']);
         }
 
+        var activeGridMap = {
+            timeline: w2ui.grd_timeline,
+            investigated_systems: w2ui.grd_investigated_systems,
+            malware: w2ui.grd_malware,
+            accounts: w2ui.grd_accounts,
+            network: w2ui.grd_network,
+            systems: w2ui.grd_systems,
+            actions: w2ui.grd_actions,
+            casenotes: w2ui.grd_casenotes
+        };
+        var activeGrid = activeGridMap[active_module_id];
+        if (activeGrid) {
+            activeGrid.refresh();
+            if (typeof activeGrid.scrollIntoView === 'function' && activeGrid.records.length > 0) {
+                try { activeGrid.scrollIntoView(activeGrid.records.length - 1); } catch (_) {}
+            }
+        }
         syncAllChanges();
+        showAuroraToast('Added row to ' + active_module_id.replace(/_/g, ' '));
     };
 
     /* Paste Multi-Row Table (Excel / Splunk / Sentinel TSV or CSV) */

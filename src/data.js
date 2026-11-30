@@ -85,17 +85,59 @@ function isCurrentWorkspaceEditable() {
  */
 var _isSyncingChanges = false;
 
+function flushActiveGridInlineEditor() {
+    try {
+        var ae = document.activeElement;
+        var mainEl = document.getElementById('main');
+        if (ae && mainEl && mainEl.contains(ae)) {
+            var tag = (ae.tagName || '').toUpperCase();
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+                if (typeof $ === 'function') {
+                    try { $(ae).trigger('change').trigger('blur'); } catch (_) {}
+                }
+                if (typeof ae.blur === 'function') ae.blur();
+            }
+        }
+    } catch (_) {}
+}
+
+function normalizeW2uiListFields(rec) {
+    if (!rec || typeof rec !== 'object') return;
+    var keys = Object.keys(rec);
+    for (var k = 0; k < keys.length; k++) {
+        var key = keys[k];
+        if (key === 'created_by' || key === 'w2ui') continue;
+        var v = rec[key];
+        if (v && typeof v === 'object' && !Array.isArray(v) && Object.prototype.hasOwnProperty.call(v, 'text')) {
+            rec[key] = v.text;
+        }
+    }
+}
+
 function syncAllChanges() {
     if (_isSyncingChanges) return;
     _isSyncingChanges = true;
     try {
+        flushActiveGridInlineEditor();
         var liveCollections = {};
         for (var i = 0; i < GRID_TO_COLLECTION.length; i++) {
             var map = GRID_TO_COLLECTION[i];
             var g = w2ui[map.grid];
             if (!g) continue;
-            g.save();
-            liveCollections[map.col] = persistenceEngine.deepClone(g.records || []);
+            if (typeof g.mergeChanges === 'function') {
+                try { g.mergeChanges(); } catch (_) {}
+            }
+            if (typeof g.save === 'function') {
+                try { g.save(); } catch (_) {}
+            }
+            var clonedList = persistenceEngine.deepClone(g.records || []);
+            for (var rIdx = 0; rIdx < clonedList.length; rIdx++) {
+                normalizeW2uiListFields(clonedList[rIdx]);
+                if (clonedList[rIdx].w2ui && clonedList[rIdx].w2ui.changes) {
+                    delete clonedList[rIdx].w2ui.changes;
+                }
+            }
+            liveCollections[map.col] = clonedList;
         }
 
         if (active_workspace_id === 'master') {

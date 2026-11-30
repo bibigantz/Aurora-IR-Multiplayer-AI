@@ -2,8 +2,50 @@
  * Aurora IR — Main UI Event Controller, Sidebar Navigation, Segmented Controls & Shortcuts
  */
 
+var _loadingBarTimer = null;
+
+window.auroraShowLoadingBar = function () {
+    var bar = document.getElementById('aurora-loading-bar');
+    if (!bar) return;
+    if (_loadingBarTimer) {
+        clearTimeout(_loadingBarTimer);
+        _loadingBarTimer = null;
+    }
+    bar.classList.remove('done');
+    bar.classList.add('active');
+};
+
+window.auroraHideLoadingBar = function () {
+    var bar = document.getElementById('aurora-loading-bar');
+    if (!bar) return;
+    bar.classList.add('done');
+    if (_loadingBarTimer) clearTimeout(_loadingBarTimer);
+    _loadingBarTimer = setTimeout(function () {
+        bar.classList.remove('active');
+        bar.classList.remove('done');
+        _loadingBarTimer = null;
+    }, 260);
+};
+
+var MODULE_TO_GRID = {
+    timeline: 'grd_timeline',
+    investigated_systems: 'grd_investigated_systems',
+    malware: 'grd_malware',
+    accounts: 'grd_accounts',
+    network: 'grd_network',
+    exfiltration: 'grd_exfiltration',
+    osint: 'grd_osint',
+    systems: 'grd_systems',
+    investigators: 'grd_investigators',
+    evidence: 'grd_evidence',
+    actions: 'grd_actions',
+    casenotes: 'grd_casenotes'
+};
+
 function selectModule(moduleId) {
     if (!moduleId) return;
+    auroraShowLoadingBar();
+
     var prevWasGrid = ['overview', 'help_guide', 'studio_settings', 'vis_timeline', 'lateral', 'activity'].indexOf(active_module_id) === -1;
     if (prevWasGrid) {
         try {
@@ -41,6 +83,7 @@ function selectModule(moduleId) {
                 renderBuiltInHelpPage(customHost);
             }
         }
+        auroraHideLoadingBar();
         return;
     }
 
@@ -50,64 +93,46 @@ function selectModule(moduleId) {
         renderQuickAddBar();
     }
 
-    propagateDropdownLookups();
+    try {
+        propagateDropdownLookups();
+    } catch (ddErr) {
+        console.warn('propagateDropdownLookups warning:', ddErr);
+    }
 
-    switch (moduleId) {
-        case 'timeline':
-            w2ui.main_layout.content('main', w2ui.grd_timeline);
-            break;
-        case 'investigated_systems':
-            w2ui.main_layout.content('main', w2ui.grd_investigated_systems);
-            break;
-        case 'malware':
-            w2ui.main_layout.content('main', w2ui.grd_malware);
-            break;
-        case 'accounts':
-            w2ui.main_layout.content('main', w2ui.grd_accounts);
-            break;
-        case 'network':
-            w2ui.main_layout.content('main', w2ui.grd_network);
-            break;
-        case 'exfiltration':
-            w2ui.main_layout.content('main', w2ui.grd_exfiltration);
-            break;
-        case 'osint':
-            w2ui.main_layout.content('main', w2ui.grd_osint);
-            break;
-        case 'systems':
-            w2ui.main_layout.content('main', w2ui.grd_systems);
-            break;
-        case 'investigators':
-            w2ui.main_layout.content('main', w2ui.grd_investigators);
-            break;
-        case 'evidence':
-            w2ui.main_layout.content('main', w2ui.grd_evidence);
-            break;
-        case 'actions':
-            w2ui.main_layout.content('main', w2ui.grd_actions);
-            break;
-        case 'casenotes':
-            w2ui.main_layout.content('main', w2ui.grd_casenotes);
-            break;
-        case 'vis_timeline':
-            showTimelineView();
-            break;
-        case 'lateral':
-            showLateralMovement();
-            break;
-        case 'activity':
-            showActivityPlot();
-            break;
+    var targetGridName = MODULE_TO_GRID[moduleId];
+    var targetGrid = targetGridName ? w2ui[targetGridName] : null;
+
+    if (targetGrid) {
+        w2ui.main_layout.content('main', targetGrid);
+        // Immediate resize + refresh so rows render without blank flash even when returning from Overview / Visual views
+        try {
+            if (w2ui.main_layout) w2ui.main_layout.resize();
+            if (typeof targetGrid.resize === 'function') targetGrid.resize();
+            targetGrid.refresh();
+        } catch (_) {}
+    } else if (moduleId === 'vis_timeline') {
+        showTimelineView();
+    } else if (moduleId === 'lateral') {
+        showLateralMovement();
+    } else if (moduleId === 'activity') {
+        showActivityPlot();
     }
 
     setTimeout(function () {
         if (w2ui.main_layout) w2ui.main_layout.resize();
+        if (targetGrid) {
+            try {
+                if (typeof targetGrid.resize === 'function') targetGrid.resize();
+                targetGrid.refresh();
+            } catch (_) {}
+        }
         if (typeof applyWorkspaceFilterPill === 'function') {
             applyWorkspaceFilterPill(active_filter_mode, true);
         }
         if (typeof bindGridColumnTooltips === 'function') {
             bindGridColumnTooltips();
         }
+        auroraHideLoadingBar();
     }, 30);
 }
 
@@ -131,6 +156,10 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
                 var defaults = extraDefaultsFn ? extraDefaultsFn() : {};
                 var rec = createStampedRecord(gridObj, defaults);
                 gridObj.add(rec);
+                gridObj.refresh();
+                if (typeof gridObj.scrollIntoView === 'function' && gridObj.records.length > 0) {
+                    try { gridObj.scrollIntoView(gridObj.records.length - 1); } catch (_) {}
+                }
                 syncAllChanges();
                 break;
             case 'remove':
