@@ -241,7 +241,7 @@
 </tr>
 <tr>
 <td><strong>גרסת מערכת</strong></td>
-<td><code dir="ltr">Aurora IR v2.1 (Multiplayer + Local AI Edition)</code></td>
+<td><code dir="ltr">Aurora IR v2.3 (Multiplayer + Local AI + Row Screenshots)</code></td>
 </tr>
 <tr>
 <td><strong>קהל יעד</strong></td>
@@ -325,7 +325,15 @@
 <li><strong><code dir="ltr">Duplicate Line</code></strong>: שכפול שורה דומה לחיסכון בהקלדה חוזרת.</li>
 <li><strong><code dir="ltr">Promote Host to Investigated Systems</code> / <code dir="ltr">Send to Timeline</code></strong>: קידום ממצא מטבלת נוזקות או זליגת מידע ישירות לציר הזמן בלחיצה אחת.</li>
 </ul>
-<div class="sop-callout tip"><div class="callout-head">טיפ מבצעי</div><div><strong>כלל ברזל לציר זמן נקי:</strong> סמנו <code dir="ltr">✓</code> בעמודת <strong><code dir="ltr">Visual</code></strong> רק עבור אירועי מפתח משמעותיים (חדירה ראשונית, הרצת קוד זדוני, תנועה רוחבית, C2, זליגת מידע). כך התרשים הוויזואלי (<code dir="ltr">Visual Timeline</code>) יישאר קריא וברור למנהל האירוע.</div></div>
+<div class="sop-callout tip"><div class="callout-head">טיפ מבצעי</div><div><strong>כלל ברזל לציר זמן נקי (<code dir="ltr">Visual</code> כבוי כברירת מחדל):</strong> החל מגרסה <code dir="ltr">v2.3</code>, אירועים חדשים נוספים עם <code dir="ltr">Visual</code> כבוי כברירת מחדל כדי שהתרשימים לא יתמלאו ברעש. סמנו <code dir="ltr">✓</code> בעמודת <strong><code dir="ltr">Visual</code></strong> אך ורק עבור אבני דרך משמעותיות (חדירה ראשונית, הרצת קוד זדוני, תנועה רוחבית, C2, זליגת מידע).</div></div>
+<h3>3.1 צירוף והדבקת תמונות מסך ישירות לכל שורה (<code dir="ltr">Imgs</code> &amp; <code dir="ltr">Ctrl+V</code>)</h3>
+<p>ניתן לצרף צילומי מסך של התראות EDR, שאילתות SIEM או עצי תהליכים ישירות לכל שורה בכל טבלה במערכת — בארבע דרכים מהירות:</p>
+<ol>
+<li><strong>הדבקה ישירה בתוך <code dir="ltr">Quick-Add</code> (<code dir="ltr">Event Summary</code>)</strong>: בזמן הקלדת אירוע חדש בשורת ה-<code dir="ltr">Quick-Add</code>, צלמו מסך (<code dir="ltr">Win+Shift+S</code>) ולחצו <strong><code dir="ltr">Ctrl+V</code></strong> ישירות בתוך שדה <code dir="ltr">Event Summary</code> (או לחצו על כפתור ה-<strong><code dir="ltr">📷</code></strong> בשורת ה-<code dir="ltr">Quick-Add</code>). תופיע תצוגה מקדימה קטנה (<code dir="ltr">1 img</code>), ובלחיצה על <code dir="ltr">Enter</code> / <code dir="ltr">+ Add</code> התמונה תוצמד אוטומטית לשורה החדשה בעמודת <strong><code dir="ltr">Imgs</code></strong>.</li>
+<li><strong>הדבקה ישירה בתוך כל שורה או תא קיים בטבלה</strong>: סמנו כל שורה (או אפילו תוך כדי עריכה בתוך תא בשורה) ולחצו <strong><code dir="ltr">Ctrl+V</code></strong> — התמונה תתווסף אוטומטית לעמודת <strong><code dir="ltr">Imgs</code></strong> של אותה שורה!</li>
+<li><strong>בחירת קובץ תמונה או גרירה (<code dir="ltr">Select Image File / Drag &amp; Drop</code>)</strong>: לחצו על אייקון המצלמה <strong><code dir="ltr">📷</code></strong> (או תגית <strong><code dir="ltr">🖼 2</code></strong>) בעמודת <strong><code dir="ltr">Imgs</code></strong>, או על כפתור <strong><code dir="ltr">Images</code></strong> בסרגל הטבלה, ובחרו תמונה אחת או יותר מהדיסק (PNG/JPG/GIF/WebP).</li>
+<li><strong>צפייה במסך מלא וכיתובים (<code dir="ltr">Lightbox</code>)</strong>: לחיצה על כל תמונה מוקטנת בגלריה פותחת אותה בגודל מלא, מאפשרת הוספת כיתוב פורנזי ושמירה מחדש לקובץ. <em>(ניתן להפעיל הצגה של התמונות המודבקות ישירות בתוך שורות הטבלה דרך <code dir="ltr">Customize &amp; Templates</code> -&gt; <code dir="ltr">Show Pasted Images Inline in Rows</code>).</em></li>
+</ol>
 <hr class="sop-divider">
 <h2>4. חילוץ אוטומטי מלוגים גולמיים באמצעות AI או מנוע Offline (<code dir="ltr">AI Extract</code>)</h2>
 <p>במקום להעתיק ידנית כתובות IP, שמות קבצים, SID של משתמשים ו-Hashes מתוך התראת EDR או לוג XML של Windows Event Viewer:</p>
@@ -401,6 +409,11 @@
 <th>פעולה במערכת</th>
 <th>מתי משתמשים</th>
 </tr></thead><tbody>
+<tr>
+<td><strong><code dir="ltr">Ctrl + V</code></strong> <em>(ב-Quick-Add או בשורה/תא)</em></td>
+<td>הדבקת צילום מסך ישירות לשורה (<code dir="ltr">Imgs</code>)</td>
+<td>תיעוד מיידי של צילום מסך מ-EDR / SIEM / Snipping Tool</td>
+</tr>
 <tr>
 <td><strong><code dir="ltr">Ctrl + K</code></strong></td>
 <td>פתיחת חיפוש גלובלי (<code dir="ltr">Spotlight Search</code>)</td>
