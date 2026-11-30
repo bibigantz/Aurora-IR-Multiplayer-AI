@@ -20,13 +20,8 @@ function selectModule(moduleId) {
         sbItems[i].classList.toggle('active', sbItems[i].getAttribute('data-module') === moduleId);
     }
 
-    // Highlight Help button & show/hide filter pills contextually
     var helpBtn = document.getElementById('btn-help-top');
     if (helpBtn) helpBtn.classList.toggle('active', moduleId === 'help_guide');
-
-    var filterGroup = document.getElementById('workspace-filter-group');
-    var isGridView = ['vis_timeline', 'lateral', 'activity', 'help_guide'].indexOf(moduleId) === -1;
-    if (filterGroup) filterGroup.style.display = isGridView ? 'inline-flex' : 'none';
 
     var mainEl = document.getElementById('main');
     var customHost = document.getElementById('custom-view-host');
@@ -139,8 +134,16 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
                 syncAllChanges();
                 break;
             case 'remove':
-                if (!isCurrentWorkspaceEditable()) return;
-                gridObj.remove.apply(gridObj, gridObj.getSelection());
+                if (!isCurrentWorkspaceEditable()) {
+                    showAuroraToast('Unlock Master or switch to an Analyst Tab to remove rows');
+                    return;
+                }
+                var sel = gridObj.getSelection();
+                if (!sel || sel.length === 0) {
+                    showAuroraToast('Select one or more rows in the table first');
+                    return;
+                }
+                gridObj.remove.apply(gridObj, sel);
                 syncAllChanges();
                 break;
             case 'import':
@@ -165,6 +168,12 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
             } catch (_) {}
             syncAllChanges();
             gridObj.refresh();
+        };
+    };
+
+    gridObj.onDelete = function (event) {
+        event.onComplete = function () {
+            syncAllChanges();
         };
     };
 }
@@ -262,6 +271,7 @@ registerComponents = function () {
             showAuroraToast('Added first compromise timestamp to Timeline');
         } else if (event.menuItem.id === 'duplicate') {
             w2ui.grd_investigated_systems.add(createStampedRecord(w2ui.grd_investigated_systems, {
+                hostname: src.hostname,
                 verdict: src.verdict,
                 summary: src.summary,
                 analysis_required: src.analysis_required,
@@ -329,10 +339,12 @@ registerComponents = function () {
     };
 
     w2ui.grd_accounts.onMenuClick = function (event) {
-        if (event.menuItem.id === 'duplicate') {
-            w2ui.grd_accounts.save();
-            var src = w2ui.grd_accounts.get(event.recid);
-            if (!src) return;
+        w2ui.grd_accounts.save();
+        var src = w2ui.grd_accounts.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'dossier') {
+            openEntityDossier(src.account_name || src.sid);
+        } else if (event.menuItem.id === 'duplicate') {
             w2ui.grd_accounts.add(createStampedRecord(w2ui.grd_accounts, {
                 account_name: src.account_name,
                 domain: src.domain,
@@ -345,11 +357,32 @@ registerComponents = function () {
         }
     };
 
+    w2ui.grd_systems.onMenuClick = function (event) {
+        w2ui.grd_systems.save();
+        var src = w2ui.grd_systems.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'dossier') {
+            openEntityDossier(src.text || src.ip);
+        } else if (event.menuItem.id === 'duplicate') {
+            w2ui.grd_systems.add(createStampedRecord(w2ui.grd_systems, {
+                text: src.text,
+                ip: src.ip,
+                system_type: src.system_type,
+                os: src.os,
+                owner: src.owner,
+                description: src.description
+            }));
+            syncAllChanges();
+        }
+    };
+
     w2ui.grd_network.onMenuClick = function (event) {
         w2ui.grd_network.save();
         var src = w2ui.grd_network.get(event.recid);
         if (!src) return;
-        if (event.menuItem.id === 'misp') {
+        if (event.menuItem.id === 'dossier') {
+            openEntityDossier(src.ip || src.domainname);
+        } else if (event.menuItem.id === 'misp') {
             openMispAddNetworkPopup(event.recid);
         } else if (event.menuItem.id === 'duplicate') {
             w2ui.grd_network.add(createStampedRecord(w2ui.grd_network, {
@@ -399,10 +432,12 @@ registerComponents = function () {
     };
 
     w2ui.grd_evidence.onMenuClick = function (event) {
-        if (event.menuItem.id === 'duplicate') {
-            w2ui.grd_evidence.save();
-            var src = w2ui.grd_evidence.get(event.recid);
-            if (!src) return;
+        w2ui.grd_evidence.save();
+        var src = w2ui.grd_evidence.get(event.recid);
+        if (!src) return;
+        if (event.menuItem.id === 'dossier') {
+            openEntityDossier(src.name || src.hash);
+        } else if (event.menuItem.id === 'duplicate') {
             w2ui.grd_evidence.add(createStampedRecord(w2ui.grd_evidence, {
                 date_acquired: src.date_acquired,
                 type: src.type,

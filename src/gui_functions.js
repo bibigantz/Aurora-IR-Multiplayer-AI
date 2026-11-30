@@ -83,43 +83,79 @@ function deactivateReadOnly() {
 ////////////////////////
 
 function openAboutPopup() {
-    w2popup.open({
-        title: 'About Aurora Incident Response',
-        width: 680,
-        height: 400,
-        showMax: false,
-        body: about_content
-    });
+    var modal = document.getElementById('modal-about-aurora');
+    if (modal) {
+        var body = document.getElementById('about-modal-body');
+        if (body) body.innerHTML = about_content;
+        modal.classList.add('open');
+        return;
+    }
+    w2popup.open({ title: 'About Aurora Incident Response', width: 640, height: 380, body: about_content });
 }
 
-function openCasePopup() {
-    w2ui.case_form.record['caseid'] = master_case_data.case_id;
-    w2ui.case_form.record['client'] = master_case_data.client;
-    w2ui.case_form.record['start_date'] = master_case_data.start_date;
-    w2ui.case_form.record['summary'] = master_case_data.summary;
-    w2ui.case_form.record['mispserver'] = master_case_data.mispserver;
-    w2ui.case_form.record['mispapikey'] = master_case_data.mispapikey;
-    w2ui.case_form.record['mispeventid'] = master_case_data.mispeventid;
-    w2ui.case_form.record['vtapikey'] = master_case_data.vtapikey;
+function closeAboutModal() {
+    var modal = document.getElementById('modal-about-aurora');
+    if (modal) modal.classList.remove('open');
+}
 
-    w2popup.open({
-        title: 'Case Configuration & Integrations',
-        width: 580,
-        height: 430,
-        showMax: true,
-        body: '<div id="main"></div>',
-        onOpen: function (event) {
-            event.onComplete = function () {
-                $('#w2ui-popup #main').w2render('popup_layout');
-                w2ui.popup_layout.content('main', w2ui.case_form);
-            };
-        },
-        onToggle: function (event) {
-            event.onComplete = function () {
-                w2ui.popup_layout.resize();
-            };
-        }
-    });
+function setCaseConfigTab(tabId) {
+    var tabs = ['general', 'misp', 'vt'];
+    for (var i = 0; i < tabs.length; i++) {
+        var pane = document.getElementById('cfg-pane-' + tabs[i]);
+        var btn = document.getElementById('cfg-tab-btn-' + tabs[i]);
+        if (pane) pane.style.display = tabs[i] === tabId ? 'block' : 'none';
+        if (btn) btn.classList.toggle('active', tabs[i] === tabId);
+    }
+}
+
+function openCasePopup(initialTab) {
+    var modal = document.getElementById('modal-case-config');
+    if (!modal) return;
+    document.getElementById('cfg-case-id').value = master_case_data.case_id || '';
+    document.getElementById('cfg-case-client').value = master_case_data.client || '';
+    document.getElementById('cfg-case-date').value = master_case_data.start_date || '';
+    document.getElementById('cfg-case-summary').value = master_case_data.summary || '';
+    document.getElementById('cfg-misp-url').value = master_case_data.mispserver || '';
+    document.getElementById('cfg-misp-key').value = master_case_data.mispapikey || '';
+    document.getElementById('cfg-misp-event').value = master_case_data.mispeventid || '';
+    document.getElementById('cfg-vt-key').value = master_case_data.vtapikey || '';
+    document.getElementById('cfg-misp-status').innerHTML = '';
+    document.getElementById('cfg-vt-status').innerHTML = '';
+    setCaseConfigTab(initialTab || 'general');
+    modal.classList.add('open');
+}
+
+function closeCaseConfigModal() {
+    var modal = document.getElementById('modal-case-config');
+    if (modal) modal.classList.remove('open');
+}
+
+function saveCaseConfigModal() {
+    master_case_data.case_id = document.getElementById('cfg-case-id').value.trim() || 'INC-2026-001';
+    master_case_data.client = document.getElementById('cfg-case-client').value.trim();
+    master_case_data.start_date = document.getElementById('cfg-case-date').value.trim();
+    master_case_data.summary = document.getElementById('cfg-case-summary').value.trim();
+    master_case_data.mispserver = document.getElementById('cfg-misp-url').value.trim();
+    master_case_data.mispapikey = document.getElementById('cfg-misp-key').value.trim();
+    master_case_data.mispeventid = document.getElementById('cfg-misp-event').value.trim();
+    master_case_data.vtapikey = document.getElementById('cfg-vt-key').value.trim();
+
+    case_data.case_id = master_case_data.case_id;
+    case_data.client = master_case_data.client;
+    case_data.start_date = master_case_data.start_date;
+    case_data.summary = master_case_data.summary;
+    case_data.mispserver = master_case_data.mispserver;
+    case_data.mispapikey = master_case_data.mispapikey;
+    case_data.mispeventid = master_case_data.mispeventid;
+    case_data.vtapikey = master_case_data.vtapikey;
+
+    closeCaseConfigModal();
+    if (typeof updateMultiplayerChrome === 'function') updateMultiplayerChrome();
+    if (active_module_id === 'overview' && typeof renderCaseOverviewDashboard === 'function') {
+        renderCaseOverviewDashboard(document.getElementById('custom-view-host'));
+    }
+    if (typeof scheduleCrashRecoverySave === 'function') scheduleCrashRecoverySave();
+    showAuroraToast('Saved Case Details & API Integrations');
 }
 
 function openMispAddMalwarePopup(recid) {
@@ -149,10 +185,10 @@ function openMispAddMalwarePopup(recid) {
         width: 580,
         height: 400,
         showMax: true,
-        body: '<div id="main"></div>',
+        body: '<div id="misp-popup-host" style="width:100%;height:100%;"></div>',
         onOpen: function (event) {
             event.onComplete = function () {
-                $('#w2ui-popup #main').w2render('popup_layout');
+                $('#w2ui-popup #misp-popup-host').w2render('popup_layout');
                 w2ui.popup_layout.content('main', w2ui.grd_add_misp);
             };
         },
@@ -192,10 +228,10 @@ function openMispAddNetworkPopup(recid) {
         width: 580,
         height: 400,
         showMax: true,
-        body: '<div id="main"></div>',
+        body: '<div id="net-misp-popup-host" style="width:100%;height:100%;"></div>',
         onOpen: function (event) {
             event.onComplete = function () {
-                $('#w2ui-popup #main').w2render('popup_layout');
+                $('#w2ui-popup #net-misp-popup-host').w2render('popup_layout');
                 w2ui.popup_layout.content('main', w2ui.grd_add_misp);
             };
         },
@@ -463,10 +499,10 @@ function openImportPopup(fields, content, import_fieldset) {
         width: 580,
         height: 420,
         showMax: true,
-        body: '<div id="main"></div>',
+        body: '<div id="csv-popup-host" style="width:100%;height:100%;"></div>',
         onOpen: function (event) {
             event.onComplete = function () {
-                $('#w2ui-popup #main').w2render('popup_layout');
+                $('#w2ui-popup #csv-popup-host').w2render('popup_layout');
                 w2ui.popup_layout.content('main', w2ui.grd_import_mapping);
             };
         },

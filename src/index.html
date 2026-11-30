@@ -345,6 +345,7 @@
                     <span style="font-size:11.5px;font-weight:600;color:var(--text-secondary);">Load Sample Artifact:</span>
                     <button type="button" class="hig-btn" style="height:25px;font-size:11.5px;" onclick="loadSampleForensicPayload('sysmon')">Sysmon EVTX + PowerShell C2</button>
                     <button type="button" class="hig-btn" style="height:25px;font-size:11.5px;" onclick="loadSampleForensicPayload('edr')">EDR LSASS Dump + Exfil Alert</button>
+                    <button type="button" class="hig-btn hig-btn-subtle" style="height:25px;font-size:11.5px;" onclick="document.getElementById('payload-raw-textarea').value=''; document.getElementById('payload-staging-preview').innerHTML=''; document.getElementById('btn-commit-payload-preview').style.display='none';">Clear</button>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                     <button type="button" class="hig-btn" onclick="runPayloadExtraction('heuristic')">Instant Offline Parse (Regex/EVTX)</button>
@@ -418,6 +419,7 @@
         <div class="hig-modal-footer">
             <span style="font-size:11.5px;color:var(--text-tertiary);">Automatically deduplicates indicators across all workspace rows.</span>
             <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="exportBlocklistTxtFile()"><i class="fa fa-download"></i> Save .txt</button>
                 <button type="button" class="hig-btn" onclick="closeBlocklistModal()">Close</button>
                 <button type="button" class="hig-btn hig-btn-primary" onclick="copyBlocklistNow()"><i class="fa fa-copy"></i> Copy List</button>
             </div>
@@ -496,6 +498,99 @@
         <div class="hig-modal-footer">
             <span></span>
             <button type="button" class="hig-btn hig-btn-primary" onclick="closeEntityDossier()">Done</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 10: Case Details, MISP & VirusTotal Configuration -->
+<div id="modal-case-config" class="hig-backdrop" onclick="if(event.target===this) closeCaseConfigModal()">
+    <div class="hig-modal">
+        <div class="hig-modal-header">
+            <div>
+                <h3 class="hig-modal-title">Case Details &amp; Threat Intel Integrations</h3>
+                <p class="hig-modal-subtitle">Configure engagement metadata, MISP threat sharing, and VirusTotal hash lookups.</p>
+            </div>
+            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeCaseConfigModal()">✕</button>
+        </div>
+        <div class="hig-modal-body">
+            <div class="hig-segmented" style="width:100%;margin-bottom:14px;">
+                <button type="button" id="cfg-tab-btn-general" class="hig-seg-btn active" style="flex:1;" onclick="setCaseConfigTab('general')">General</button>
+                <button type="button" id="cfg-tab-btn-misp" class="hig-seg-btn" style="flex:1;" onclick="setCaseConfigTab('misp')">MISP Server</button>
+                <button type="button" id="cfg-tab-btn-vt" class="hig-seg-btn" style="flex:1;" onclick="setCaseConfigTab('vt')">VirusTotal</button>
+            </div>
+
+            <div id="cfg-pane-general">
+                <div class="hig-field-grid">
+                    <div class="hig-field">
+                        <label class="hig-label">Case ID</label>
+                        <input id="cfg-case-id" class="hig-input mono" type="text" placeholder="INC-2026-001">
+                    </div>
+                    <div class="hig-field">
+                        <label class="hig-label">Engagement Start Date</label>
+                        <input id="cfg-case-date" class="hig-input mono" type="date">
+                    </div>
+                </div>
+                <div class="hig-field">
+                    <label class="hig-label">Client / Business Unit</label>
+                    <input id="cfg-case-client" class="hig-input" type="text" placeholder="Client or department name">
+                </div>
+                <div class="hig-field" style="margin-bottom:0;">
+                    <label class="hig-label">Executive Case Summary</label>
+                    <textarea id="cfg-case-summary" class="hig-textarea" rows="4" placeholder="High-level scope, initial access vector, and current containment status…"></textarea>
+                </div>
+            </div>
+
+            <div id="cfg-pane-misp" style="display:none;">
+                <div class="hig-field">
+                    <label class="hig-label">MISP Server URL</label>
+                    <input id="cfg-misp-url" class="hig-input mono" type="text" placeholder="https://misp.internal.org">
+                </div>
+                <div class="hig-field">
+                    <label class="hig-label">MISP Automation API Key</label>
+                    <input id="cfg-misp-key" class="hig-input mono" type="password" placeholder="MISP AuthKey">
+                </div>
+                <div class="hig-field">
+                    <label class="hig-label">MISP Event ID / UUID</label>
+                    <input id="cfg-misp-event" class="hig-input mono" type="text" placeholder="e.g. 3542">
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <button type="button" class="hig-btn hig-btn-tinted" onclick="misp_connection_test()">Test MISP Connection</button>
+                    <div id="cfg-misp-status" style="font-size:12px;"></div>
+                </div>
+            </div>
+
+            <div id="cfg-pane-vt" style="display:none;">
+                <div class="hig-field">
+                    <label class="hig-label">VirusTotal API Key</label>
+                    <input id="cfg-vt-key" class="hig-input mono" type="password" placeholder="VT API Key">
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <button type="button" class="hig-btn hig-btn-tinted" onclick="vt_connection_test()">Test VirusTotal Key</button>
+                    <div id="cfg-vt-status" style="font-size:12px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="hig-modal-footer">
+            <span></span>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="hig-btn" onclick="closeCaseConfigModal()">Cancel</button>
+                <button type="button" class="hig-btn hig-btn-primary" onclick="saveCaseConfigModal()">Save Case Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 11: About Aurora IR -->
+<div id="modal-about-aurora" class="hig-backdrop" onclick="if(event.target===this) closeAboutModal()">
+    <div class="hig-modal">
+        <div class="hig-modal-header">
+            <h3 class="hig-modal-title">About Aurora Incident Response</h3>
+            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeAboutModal()">✕</button>
+        </div>
+        <div id="about-modal-body" class="hig-modal-body" style="padding:8px 6px;"></div>
+        <div class="hig-modal-footer">
+            <span></span>
+            <button type="button" class="hig-btn hig-btn-primary" onclick="closeAboutModal()">Close</button>
         </div>
     </div>
 </div>

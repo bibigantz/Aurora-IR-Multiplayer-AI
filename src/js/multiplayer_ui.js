@@ -119,6 +119,7 @@
                         '<span class="workspace-tab-dot" style="background:' + esc(prof.color || '#34C759') + '"></span>' +
                         '<span>' + esc(prof.name) + '</span>' +
                         (draftCount > 0 ? '<span class="workspace-tab-count">' + draftCount + '</span>' : '') +
+                        '<span style="opacity:0.45;font-size:11px;margin-left:4px;" title="Remove workspace tab" onclick="event.stopPropagation(); removeAnalystWorkspaceTab(\'' + esc(prof.id) + '\')">×</span>' +
                         '</button>';
                 }
             }
@@ -154,6 +155,7 @@
             var showDraftToggle = active_workspace_id !== 'master' && activeDraftCount > 0;
             draftFilterBtn.style.display = showDraftToggle ? 'inline-flex' : 'none';
             draftFilterBtn.classList.toggle('hig-btn-tinted', active_filter_mode === 'draft');
+            draftFilterBtn.innerHTML = active_filter_mode === 'draft' ? '<span>Drafts Only ✕</span>' : '<span>Drafts Only</span>';
         }
 
         syncPrefsPopoverUI();
@@ -196,14 +198,40 @@
         loadActiveWorkspaceIntoGrids();
     };
 
+    window.removeAnalystWorkspaceTab = function (analystId) {
+        if (!analystId || analystId === 'master') return;
+        var shard = analyst_shards[analystId];
+        var drafts = shard ? persistenceEngine.countStagedChanges(shard) : 0;
+        var doRemove = function () {
+            delete analyst_shards[analystId];
+            if (Array.isArray(master_case_data.analysts)) {
+                master_case_data.analysts = master_case_data.analysts.filter(function (a) { return a && a.id !== analystId; });
+            }
+            if (active_workspace_id === analystId) {
+                active_workspace_id = 'master';
+            }
+            active_filter_mode = 'all';
+            loadActiveWorkspaceIntoGrids();
+            showAuroraToast('Removed analyst workspace tab');
+        };
+        if (drafts > 0) {
+            w2confirm('This workspace has ' + drafts + ' unmerged draft item(s). Remove tab and discard unmerged drafts?', function (ans) {
+                if (ans === 'Yes') doRemove();
+            });
+        } else {
+            doRemove();
+        }
+    };
+
     /**
-     * Filter Pills (`all` | `draft` | `merged` | `followup`)
+     * Filter Pills (`all` | `draft` | `merged` | `followup`) using native w2ui `searchData` + `searchIds`
      */
     window.applyWorkspaceFilterPill = function (mode, silent) {
         active_filter_mode = mode || 'all';
-        var btns = document.querySelectorAll('.filter-pill');
-        for (var i = 0; i < btns.length; i++) {
-            btns[i].classList.toggle('active', btns[i].getAttribute('data-filter') === active_filter_mode);
+        var draftBtn = document.getElementById('btn-draft-filter');
+        if (draftBtn) {
+            draftBtn.classList.toggle('hig-btn-tinted', active_filter_mode === 'draft');
+            draftBtn.innerHTML = active_filter_mode === 'draft' ? '<span>Drafts Only ✕</span>' : '<span>Drafts Only</span>';
         }
 
         var gridMap = {
@@ -225,33 +253,27 @@
         if (!g) return;
 
         if (active_filter_mode === 'all') {
-            g.searchReset(silent);
-        } else if (active_filter_mode === 'draft') {
-            g.last.logic = 'OR';
-            var draftIds = [];
-            for (var r = 0; r < g.records.length; r++) {
-                if (g.records[r].sync_status === 'draft') draftIds.push(r);
-            }
-            g.last.searchIds = draftIds;
-            g.last.search = 'draft';
-            g.refresh();
-        } else if (active_filter_mode === 'merged') {
-            var mergedIds = [];
-            for (var m = 0; m < g.records.length; m++) {
-                if (g.records[m].sync_status !== 'draft') mergedIds.push(m);
-            }
-            g.last.searchIds = mergedIds;
-            g.last.search = 'merged';
-            g.refresh();
-        } else if (active_filter_mode === 'followup') {
-            var fIds = [];
-            for (var f = 0; f < g.records.length; f++) {
-                if (g.records[f].followup || g.records[f].analysis_required || g.records[f].pin) fIds.push(f);
-            }
-            g.last.searchIds = fIds;
-            g.last.search = 'followup';
-            g.refresh();
+            g.searchData = [];
+            g.last.searchIds = [];
+            g.last.search = '';
+            g.total = g.records.length;
+            if (!silent) g.refresh();
+            return;
         }
+
+        var matchIndexes = [];
+        for (var idx = 0; idx < g.records.length; idx++) {
+            var rec = g.records[idx];
+            if (!rec) continue;
+            if (active_filter_mode === 'draft' && rec.sync_status === 'draft') matchIndexes.push(idx);
+            else if (active_filter_mode === 'merged' && rec.sync_status !== 'draft') matchIndexes.push(idx);
+            else if (active_filter_mode === 'followup' && (rec.followup || rec.analysis_required)) matchIndexes.push(idx);
+        }
+        g.searchData = [{ field: 'recid', value: active_filter_mode, operator: 'is' }];
+        g.last.searchIds = matchIndexes;
+        g.last.search = active_filter_mode;
+        g.total = matchIndexes.length;
+        g.refresh();
     };
 
     /* ======================================================================

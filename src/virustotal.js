@@ -1,100 +1,77 @@
-function vt_connection_test(){
+function vt_connection_test() {
+    var keyEl = document.getElementById('cfg-vt-key');
+    var statusEl = document.getElementById('cfg-vt-status');
+    var vtapikey = keyEl ? keyEl.value.trim() : (master_case_data.vtapikey || '');
 
-
-    vtapikey = w2ui.case_form.record['vtapikey']
-
-    if(!vtapikey){
-        alert("Please specify an API key first.")
-        return
+    if (!vtapikey) {
+        if (statusEl) statusEl.innerHTML = '<span class="hig-pill hig-pill-amber">Enter a VirusTotal API key first.</span>';
+        else w2alert('Please specify a VirusTotal API key first.');
+        return;
     }
 
+    if (statusEl) statusEl.innerHTML = '<span style="color:var(--accent-blue);">Testing VirusTotal API…</span>';
 
-    $.ajaxSetup({
-        headers:{
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
+    $.ajax({
+        url: 'https://www.virustotal.com/vtapi/v2/file/report?apikey=' + encodeURIComponent(vtapikey) + '&resource=44d88612fea8a8f36de82e1278abb02f',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        dataType: 'json',
+        timeout: 6000,
+        success: function (_data, _status, xhr) {
+            if (xhr && xhr.status === 204) {
+                if (statusEl) statusEl.innerHTML = '<span class="hig-pill hig-pill-amber">Rate limit reached (API key reachable).</span>';
+                return;
+            }
+            if (statusEl) statusEl.innerHTML = '<span class="hig-pill hig-pill-green">✓ VirusTotal API Connected</span>';
+            else showAuroraToast('VirusTotal API Connected');
+        },
+        error: function (xhr) {
+            var msg = xhr.status === 403 ? 'Invalid VirusTotal API key (HTTP 403).' : 'Could not reach VirusTotal API.';
+            if (statusEl) statusEl.innerHTML = '<span class="hig-pill hig-pill-red">✕ ' + msg + '</span>';
+            else w2alert(msg);
         }
     });
-
-    url = "https://www.virustotal.com/vtapi/v2/file/report?apikey="+vtapikey+"&resource=a7f7a0f74c8b48f1699858b3b6c11eda"
-
-    $.ajax(url,
-        {
-            dataType: 'json', // type of response data
-            timeout: 5000,     // timeout milliseconds
-            success: function (data,status,xhr) {
-
-                alert("Test OK. VT Connected...");
-            },
-            error: function (xhr, textStatus, errorMessage) { // error callback
-
-                if(xhr.status == 403) {
-
-                    alert("Your API key seems to be invalid.")
-                    return
-                }
-                    alert("Connection Error!")
-                    return
-            }
-        });
 }
 
+function check_vt(grid, recid) {
+    var vtapikey = String(master_case_data.vtapikey || '').trim();
+    var rec = grid.get(recid);
+    var resource = rec ? String(rec.md5 || '').trim() : '';
 
-
-function check_vt(grid, recid){
-
-    vtapikey = case_data.vtapikey
-    ressource = grid.get(recid).md5
-
-    if(!vtapikey){
-        alert("Please specify an API key first under Case Settings.")
-        return
+    if (!vtapikey) {
+        openCasePopup('vt');
+        showAuroraToast('Enter your VirusTotal API key first');
+        return;
+    }
+    if (!resource) {
+        w2alert('This row has no MD5/SHA1/SHA256 hash to query on VirusTotal.');
+        return;
     }
 
-
-    $.ajaxSetup({
-        headers:{
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
+    $.ajax({
+        url: 'https://www.virustotal.com/vtapi/v2/file/report?apikey=' + encodeURIComponent(vtapikey) + '&resource=' + encodeURIComponent(resource),
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        dataType: 'json',
+        timeout: 6000,
+        success: function (data, _status, xhr) {
+            if (xhr && xhr.status === 204) {
+                w2alert('VirusTotal API rate limit exceeded. Try again in a minute.');
+                return;
+            }
+            if (data && data.response_code === 1 && data.positives > 0) {
+                grid.set(recid, { vt: 'infected' });
+                showAuroraToast('VirusTotal: Malicious (' + data.positives + '/' + data.total + ')');
+            } else if (data && data.response_code === 1 && data.positives === 0) {
+                grid.set(recid, { vt: 'clean' });
+                showAuroraToast('VirusTotal: Clean (0 detections)');
+            } else {
+                grid.set(recid, { vt: 'noresult' });
+                showAuroraToast('VirusTotal: Hash not found in corpus');
+            }
+            syncAllChanges();
+        },
+        error: function (xhr) {
+            if (xhr.status === 403) w2alert('VirusTotal API key invalid or rate-limited.');
+            else w2alert('Connection error querying VirusTotal.');
         }
     });
-
-
-
-    url = "https://www.virustotal.com/vtapi/v2/file/report?apikey="+vtapikey+"&resource="+ressource
-
-    $.ajax(url,
-        {
-            dataType: 'json', // type of response data
-            timeout: 5000,     // timeout milliseconds
-            success: function (data,status,xhr) {
-
-                if(data.response_code == 1 && data.positives > 0) {
-                    grid.set(recid,{vt:"infected"})
-                }
-                else if(data.response_code==1 && data.positives==0){
-                    grid.set(recid,{vt:"clean"})
-                }
-                else {
-                    grid.set(recid, {vt: "noresult"})
-                }
-
-            },
-            error: function (xhr, textStatus, errorMessage) { // error callback
-
-                if(xhr.status == 403) {
-
-                    alert("Your API request rate seems to be exceeded. Try again later or change API key.")
-                    return
-                }
-                if(xhr.status == 204) {
-
-                    alert("Your API key seems to be invalid.")
-                    return
-                }
-
-                alert("Connection Error!")
-                return
-            }
-        });
 }

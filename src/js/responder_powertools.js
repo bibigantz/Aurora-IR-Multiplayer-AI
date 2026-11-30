@@ -510,6 +510,25 @@
         showAuroraToast('Copied containment list to clipboard');
     };
 
+    window.exportBlocklistTxtFile = function () {
+        var ta = document.getElementById('blocklist-output-textarea');
+        if (!ta) return;
+        try {
+            var remote = require('electron').remote;
+            var selected = remote.dialog.showSaveDialog({
+                title: 'Save Containment Blocklist (.txt)',
+                defaultPath: (master_case_data.case_id || 'Case') + '_' + _blocklistMode + '.txt',
+                filters: [{ name: 'Text Blocklist', extensions: ['txt'] }]
+            });
+            var target = normalizeDialogPath(selected);
+            if (!target) return;
+            require('fs').writeFileSync(target, ta.value, 'utf8');
+            showAuroraToast('Saved blocklist .txt file');
+        } catch (err) {
+            w2alert('Export failed: ' + err.message);
+        }
+    };
+
     /* ======================================================================
        4. Fast Single-Line Quick-Add Bar & Clipboard Table Paste
        ====================================================================== */
@@ -834,6 +853,10 @@
     }
 
     window.confirmCreateNewCaseWithTemplate = function (applyToExistingOnly) {
+        if (applyToExistingOnly && _selectedNewCaseTplIdx < 0) {
+            showAuroraToast('Click one of the Playbook Templates above first');
+            return;
+        }
         var cid = document.getElementById('new-case-id-input').value.trim() || 'INC-2026-001';
         var client = document.getElementById('new-case-client-input').value.trim();
 

@@ -221,19 +221,28 @@
             if (typeof case_data === 'object' && case_data) case_data[key] = formatted;
         }
 
-        // Update live grid editable dropdowns if w2ui grids are already mounted
+        // Update live grid editable dropdowns safely by column field name
         if (typeof w2ui === 'object' && w2ui.grd_timeline) {
             try {
-                if (config.grd_timeline.columns[1].editable) config.grd_timeline.columns[1].editable.items = data_template.event_types;
-                if (config.grd_timeline.columns[5].editable) config.grd_timeline.columns[5].editable.items = data_template.killchain;
-                if (config.grd_investigated_systems.columns[1].editable) config.grd_investigated_systems.columns[1].editable.items = data_template.verdicts;
-                if (config.grd_investigated_systems.columns[4].editable) config.grd_investigated_systems.columns[4].editable.items = data_template.status;
-                if (config.grd_systems.columns[2].editable) config.grd_systems.columns[2].editable.items = data_template.system_types;
-                if (config.grd_actions.columns[1].editable) config.grd_actions.columns[1].editable.items = data_template.task_types;
-                if (config.grd_actions.columns[2].editable) config.grd_actions.columns[2].editable.items = data_template.status;
-                if (lockedByMe && typeof deactivateReadOnly === 'function') {
-                    deactivateReadOnly();
-                }
+                var setColItems = function (gridKey, fieldName, itemsList) {
+                    var cfgCols = (config[gridKey] && config[gridKey].columns) || [];
+                    for (var ci = 0; ci < cfgCols.length; ci++) {
+                        if (cfgCols[ci].field === fieldName && cfgCols[ci].editable) {
+                            cfgCols[ci].editable.items = itemsList;
+                        }
+                    }
+                    if (w2ui[gridKey]) {
+                        var liveCol = w2ui[gridKey].getColumn(fieldName);
+                        if (liveCol && liveCol.editable) liveCol.editable.items = itemsList;
+                    }
+                };
+                setColItems('grd_timeline', 'event_type', data_template.event_types);
+                setColItems('grd_timeline', 'killchain', data_template.killchain);
+                setColItems('grd_investigated_systems', 'verdict', data_template.verdicts);
+                setColItems('grd_investigated_systems', 'analysis_status', data_template.status);
+                setColItems('grd_systems', 'system_type', data_template.system_types);
+                setColItems('grd_actions', 'task_type', data_template.task_types);
+                setColItems('grd_actions', 'status', data_template.status);
             } catch (_) {}
         }
     };
@@ -528,6 +537,14 @@
 
     /* Studio Mutation Handlers */
     window.toggleTabVisibility = function (idx, vis) {
+        if (!vis) {
+            var visibleCount = window.auroraStudioConfig.tabs.filter(function (t) { return t.visible !== false; }).length;
+            if (visibleCount <= 1) {
+                showAuroraToast('Keep at least one tab visible in the sidebar');
+                renderCustomizationStudio(document.getElementById('custom-view-host'));
+                return;
+            }
+        }
         window.auroraStudioConfig.tabs[idx].visible = !!vis;
         saveStudioConfig(true);
     };

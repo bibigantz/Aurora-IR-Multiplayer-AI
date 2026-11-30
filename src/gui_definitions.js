@@ -369,6 +369,7 @@ var config = {
         recordHeight: 32,
         show: Object.assign({}, CLEAN_GRID_SHOW),
         menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
             { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' },
             { id: 'misp', type: 'button', text: 'Send to MISP', caption: 'Send to MISP', icon: 'fa fa-cloud' }
         ],
@@ -493,6 +494,10 @@ var config = {
         name: 'grd_systems',
         recordHeight: 32,
         show: Object.assign({ selectColumn: true }, CLEAN_GRID_SHOW),
+        menu: [
+            { id: 'dossier', text: 'Open Host Dossier', icon: 'fa fa-search-plus' },
+            { id: 'duplicate', text: 'Duplicate Line', icon: 'fa fa-copy' }
+        ],
         columns: [
             { field: 'text', sortable: true, caption: 'Hostname', size: '210px', editable: { type: 'text', min: 1, max: 100 }, render: function (r, i, c) { return renderAttributionWithDraft(r, this.getCellValue(i, c)); } },
             { field: 'ip', sortable: true, caption: 'IP Address', size: '140px', editable: { type: 'text', min: 0, max: 45 }, render: function (r, i, c) { return renderMonoCell(this.getCellValue(i, c)); } },
