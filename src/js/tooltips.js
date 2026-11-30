@@ -40,7 +40,7 @@
             title: 'Global Case Spotlight Search',
             tag: '⌘K / Ctrl+K',
             desc: 'Instantly searches every Timeline event, Host, Account, Hash, IP, and Note in the active workspace.',
-            example: '185.220.101.42  or  svc_backup  or  T1059',
+            example: '198.51.100.42  or  svc_backup  or  T1059',
             why: 'Pivots across all 12 DFIR modules in milliseconds during live incident triage.'
         },
         btn_paste_payload: {
@@ -126,7 +126,7 @@
             title: 'Remote / Source / Destination System',
             tag: 'Lateral Pivot',
             desc: 'Counterparty host or external IP involved in lateral movement, C2, or data staging.',
-            example: 'DC01-PROD  or  185.220.101.42',
+            example: 'DC01-PROD  or  198.51.100.42',
             why: 'Reveals how the threat actor pivoted across network segments from initial access to domain dominance.'
         },
         'col:killchain': {
@@ -224,7 +224,7 @@
             title: 'Network IPv4 / IPv6 Indicator',
             tag: 'Network IOC',
             desc: 'External C2 server, attacker VPN/VPS exit node, or internal host IP address.',
-            example: '185.220.101.42',
+            example: '198.51.100.42',
             why: 'Used for firewall egress blocking, proxy/NetFlow retro-hunting, and automatic duplicate IOC flagging.'
         },
         'col:domain / fqdn': {
@@ -319,7 +319,7 @@
             title: 'חיפוש גלובלי בכל התיק',
             tag: 'Ctrl+K',
             desc: 'מחפש מיידית בכל אירועי ציר הזמן, השרתים, החשבונות, ה-Hashes וכתובות ה-IP.',
-            example: '185.220.101.42  או  svc_backup  או  T1059',
+            example: '198.51.100.42  או  svc_backup  או  T1059',
             why: 'מאפשר קפיצה מהירה בין כלל 12 מודולי החקירה בלחיצה אחת.'
         },
         btn_paste_payload: {

@@ -12,7 +12,7 @@ function vt_connection_test() {
     if (statusEl) statusEl.innerHTML = '<span style="color:var(--accent-blue);">Testing VirusTotal API…</span>';
 
     $.ajax({
-        url: 'https://www.virustotal.com/vtapi/v2/file/report?apikey=' + encodeURIComponent(vtapikey) + '&resource=44d88612fea8a8f36de82e1278abb02f',
+        url: 'https://www.virustotal.com/vtapi/v2/file/report?apikey=' + encodeURIComponent(vtapikey) + '&resource=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
         dataType: 'json',
         timeout: 6000,
