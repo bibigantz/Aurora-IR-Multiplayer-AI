@@ -360,7 +360,7 @@ function registerAnalystWorkspace(name, callsign, colorHex, role, privilege) {
         id = baseId + '_' + suffix++;
     }
 
-    var priv = privilege === 'viewer' ? 'viewer' : 'analyst';
+    var priv = String(privilege || 'analyst');
     var profile = persistenceEngine.normalizeAuthor({
         id: id,
         name: cleanName,

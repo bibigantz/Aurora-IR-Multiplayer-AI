@@ -121,7 +121,47 @@
                 killchain: (data_template.killchain || []).map(function (x) { return x.text; }),
                 task_types: (data_template.task_types || []).map(function (x) { return x.text; }),
                 status: (data_template.status || []).map(function (x) { return x.text; })
-            }
+            },
+            investigationRoles: [
+                'Lead Incident Responder',
+                'Host Forensics Analyst',
+                'Malware & Reverse Engineering',
+                'Network & Threat Intelligence',
+                'SOC Tier 1 / Triage',
+                'Management / Observer'
+            ],
+            permissionProfiles: [
+                {
+                    id: 'analyst',
+                    name: '⚡ SOC Analyst (Standard)',
+                    canEditOwnWorkspace: true,
+                    canDeleteRows: true,
+                    canUseAIExtract: true,
+                    canExportReports: true,
+                    canMergeToMaster: false,
+                    canEditCaseSettings: false
+                },
+                {
+                    id: 'senior_ir',
+                    name: '🛡 Senior IR Responder',
+                    canEditOwnWorkspace: true,
+                    canDeleteRows: true,
+                    canUseAIExtract: true,
+                    canExportReports: true,
+                    canMergeToMaster: true,
+                    canEditCaseSettings: false
+                },
+                {
+                    id: 'viewer',
+                    name: '👁 Read-Only Viewer',
+                    canEditOwnWorkspace: false,
+                    canDeleteRows: false,
+                    canUseAIExtract: false,
+                    canExportReports: true,
+                    canMergeToMaster: false,
+                    canEditCaseSettings: false
+                }
+            ]
         };
     }
 
@@ -181,6 +221,12 @@
             }
             if (!Array.isArray(window.auroraStudioConfig.templates) || window.auroraStudioConfig.templates.length === 0) {
                 window.auroraStudioConfig.templates = defaults.templates;
+            }
+            if (!Array.isArray(window.auroraStudioConfig.investigationRoles) || window.auroraStudioConfig.investigationRoles.length === 0) {
+                window.auroraStudioConfig.investigationRoles = defaults.investigationRoles;
+            }
+            if (!Array.isArray(window.auroraStudioConfig.permissionProfiles) || window.auroraStudioConfig.permissionProfiles.length === 0) {
+                window.auroraStudioConfig.permissionProfiles = defaults.permissionProfiles;
             }
         } else {
             window.auroraStudioConfig = defaults;
@@ -339,6 +385,7 @@
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'templates' ? 'active' : '') + '" onclick="setStudioSubTab(\'templates\')">2. IR Playbook Templates (' + cfg.templates.length + ')</button>' +
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'dictionaries' ? 'active' : '') + '" onclick="setStudioSubTab(\'dictionaries\')">3. Dropdowns &amp; Taxonomy</button>' +
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'sitrep' ? 'active' : '') + '" onclick="setStudioSubTab(\'sitrep\')">4. SitRep &amp; Team Branding</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'roles' ? 'active' : '') + '" onclick="setStudioSubTab(\'roles\')">5. Roles &amp; Permissions</button>' +
             '  </div>' +
             '  <button type="button" class="hig-btn" onclick="selectModule(\'overview\')">Done</button>' +
             '</div>';
@@ -351,6 +398,8 @@
             html += renderStudioDictionariesPane(cfg);
         } else if (_studioTab === 'sitrep') {
             html += renderStudioSitRepPane(cfg);
+        } else if (_studioTab === 'roles') {
+            html += renderStudioRolesPermsPane(cfg);
         }
 
         html += '</div>';
@@ -538,6 +587,105 @@
             '</div>' +
             '</div>';
     }
+
+    function renderStudioRolesPermsPane(cfg) {
+        var rolesText = (cfg.investigationRoles || []).join('\n');
+        var profiles = cfg.permissionProfiles || [];
+
+        var permRows = profiles.map(function (p, idx) {
+            return '<tr>' +
+                '<td style="min-width:170px;"><input class="hig-input" style="height:26px;font-size:12px;" value="' + esc(p.name) + '" onchange="updateStudioPermProfileName(' + idx + ', this.value)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" ' + (p.canEditOwnWorkspace ? 'checked' : '') + ' onchange="toggleStudioPermProfileCap(' + idx + ',\'canEditOwnWorkspace\',this.checked)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" ' + (p.canDeleteRows ? 'checked' : '') + ' onchange="toggleStudioPermProfileCap(' + idx + ',\'canDeleteRows\',this.checked)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" ' + (p.canUseAIExtract ? 'checked' : '') + ' onchange="toggleStudioPermProfileCap(' + idx + ',\'canUseAIExtract\',this.checked)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" ' + (p.canExportReports ? 'checked' : '') + ' onchange="toggleStudioPermProfileCap(' + idx + ',\'canExportReports\',this.checked)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" ' + (p.canMergeToMaster ? 'checked' : '') + ' onchange="toggleStudioPermProfileCap(' + idx + ',\'canMergeToMaster\',this.checked)"></td>' +
+                '<td style="text-align:center;"><input type="checkbox" ' + (p.canEditCaseSettings ? 'checked' : '') + ' onchange="toggleStudioPermProfileCap(' + idx + ',\'canEditCaseSettings\',this.checked)"></td>' +
+                '<td style="text-align:right;"><button type="button" class="hig-btn hig-btn-subtle" style="height:24px;padding:0 6px;font-size:11px;color:var(--accent-red-text);" onclick="deleteStudioPermProfile(' + idx + ')" title="Delete permission profile"><i class="fa fa-trash"></i></button></td>' +
+                '</tr>';
+        }).join('');
+
+        return '<div class="help-doc-card full" style="margin-bottom:14px;">' +
+            '  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;">' +
+            '    <div>' +
+            '      <h3 style="margin:0 0 3px;">Custom Permission Profiles (User Privileges)</h3>' +
+            '      <p style="margin:0;font-size:12px;">Define exactly what each user privilege level can do. Deleting users &amp; Owner PIN management always stay exclusive to the Case Owner.</p>' +
+            '    </div>' +
+            '    <button type="button" class="hig-btn hig-btn-primary" style="height:28px;font-size:12px;" onclick="addStudioPermissionProfile()">+ New Permission Profile</button>' +
+            '  </div>' +
+            '  <div style="overflow-x:auto;">' +
+            '  <table class="glossary-table" style="width:100%;">' +
+            '    <thead><tr>' +
+            '      <th>Profile Display Name</th>' +
+            '      <th style="text-align:center;">Edit Own Tab</th>' +
+            '      <th style="text-align:center;">Delete Rows</th>' +
+            '      <th style="text-align:center;">AI Extract</th>' +
+            '      <th style="text-align:center;">Export Reports</th>' +
+            '      <th style="text-align:center;">Merge to Master</th>' +
+            '      <th style="text-align:center;">Case Settings</th>' +
+            '      <th style="text-align:right;">Remove</th>' +
+            '    </tr></thead>' +
+            '    <tbody>' + permRows + '</tbody>' +
+            '  </table>' +
+            '  </div>' +
+            '</div>' +
+            '<div class="help-doc-card full">' +
+            '  <h3 style="margin:0 0 4px;">Customizable Investigation Roles</h3>' +
+            '  <p style="margin:0 0 10px;font-size:12px;">One role per line (Hebrew or English). Populates the <strong>Investigation Role</strong> dropdown when adding any new user.</p>' +
+            '  <textarea id="studio-roles-textarea" class="hig-textarea" rows="6" onchange="saveStudioInvestigationRoles(this.value)">' + esc(rolesText) + '</textarea>' +
+            '</div>';
+    }
+
+    window.saveStudioInvestigationRoles = function (rawText) {
+        var lines = String(rawText || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (lines.length === 0) return;
+        window.auroraStudioConfig.investigationRoles = lines;
+        saveStudioConfig();
+    };
+
+    window.addStudioPermissionProfile = function () {
+        if (!Array.isArray(window.auroraStudioConfig.permissionProfiles)) {
+            window.auroraStudioConfig.permissionProfiles = [];
+        }
+        window.auroraStudioConfig.permissionProfiles.push({
+            id: 'perm_' + Date.now(),
+            name: 'Custom Role ' + (window.auroraStudioConfig.permissionProfiles.length + 1),
+            canEditOwnWorkspace: true,
+            canDeleteRows: false,
+            canUseAIExtract: true,
+            canExportReports: true,
+            canMergeToMaster: false,
+            canEditCaseSettings: false
+        });
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
+
+    window.updateStudioPermProfileName = function (idx, val) {
+        var p = window.auroraStudioConfig.permissionProfiles[idx];
+        if (!p) return;
+        p.name = String(val || '').trim() || p.name;
+        saveStudioConfig(true);
+    };
+
+    window.toggleStudioPermProfileCap = function (idx, capKey, checked) {
+        var p = window.auroraStudioConfig.permissionProfiles[idx];
+        if (!p) return;
+        p[capKey] = !!checked;
+        saveStudioConfig(true);
+        if (typeof loadActiveWorkspaceIntoGrids === 'function') loadActiveWorkspaceIntoGrids();
+    };
+
+    window.deleteStudioPermProfile = function (idx) {
+        var arr = window.auroraStudioConfig.permissionProfiles || [];
+        if (arr.length <= 1) {
+            showAuroraToast('Keep at least one permission profile');
+            return;
+        }
+        arr.splice(idx, 1);
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
+    };
 
     /* Studio Mutation Handlers */
     window.toggleTabVisibility = function (idx, vis) {

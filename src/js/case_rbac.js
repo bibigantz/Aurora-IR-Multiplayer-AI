@@ -97,9 +97,48 @@
         return 'analyst';
     };
 
+    window.getPermissionProfilesList = function () {
+        if (window.auroraStudioConfig && Array.isArray(window.auroraStudioConfig.permissionProfiles) && window.auroraStudioConfig.permissionProfiles.length > 0) {
+            return window.auroraStudioConfig.permissionProfiles;
+        }
+        return [
+            { id: 'analyst', name: '⚡ SOC Analyst (Standard)', canEditOwnWorkspace: true, canDeleteRows: true, canUseAIExtract: true, canExportReports: true, canMergeToMaster: false, canEditCaseSettings: false },
+            { id: 'viewer', name: '👁 Read-Only Viewer', canEditOwnWorkspace: false, canDeleteRows: false, canUseAIExtract: false, canExportReports: true, canMergeToMaster: false, canEditCaseSettings: false }
+        ];
+    };
+
+    window.getPermissionProfileById = function (privId) {
+        var list = window.getPermissionProfilesList();
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === privId) return list[i];
+        }
+        if (privId === 'viewer') {
+            return { id: 'viewer', name: '👁 Read-Only Viewer', canEditOwnWorkspace: false, canDeleteRows: false, canUseAIExtract: false, canExportReports: true, canMergeToMaster: false, canEditCaseSettings: false };
+        }
+        return list[0];
+    };
+
+    window.getActiveUserPermissions = function () {
+        if (window.isOwnerSessionActive()) {
+            return { id: 'owner', name: '👑 Case Owner', canEditOwnWorkspace: true, canDeleteRows: true, canUseAIExtract: true, canExportReports: true, canMergeToMaster: true, canEditCaseSettings: true };
+        }
+        var wsId = typeof active_workspace_id !== 'undefined' ? active_workspace_id : 'master';
+        if (wsId === 'master') {
+            return { id: 'viewer', name: 'Read-Only Master', canEditOwnWorkspace: false, canDeleteRows: false, canUseAIExtract: false, canExportReports: true, canMergeToMaster: false, canEditCaseSettings: false };
+        }
+        var privId = window.getWorkspacePrivilege(wsId);
+        return window.getPermissionProfileById(privId);
+    };
+
+    window.hasUserPermission = function (capKey) {
+        if (window.isOwnerSessionActive()) return true;
+        var perms = window.getActiveUserPermissions();
+        return !!(perms && perms[capKey]);
+    };
+
     window.isActiveWorkspaceViewerOnly = function () {
         if (typeof active_workspace_id === 'undefined' || active_workspace_id === 'master') return false;
-        return window.getWorkspacePrivilege(active_workspace_id) === 'viewer';
+        return !window.hasUserPermission('canEditOwnWorkspace');
     };
 
     /**
@@ -224,20 +263,22 @@
             html += '<div style="padding:18px;text-align:center;border:var(--border-hairline);border-radius:10px;color:var(--text-tertiary);font-size:12px;">No analyst users added to this case yet. Click <strong>+ Analyst</strong> in the top bar to add SOC analysts or read-only viewers.</div>';
         } else {
             html += '<table class="glossary-table" style="width:100%;"><thead><tr><th>User</th><th>Callsign</th><th>Privilege</th><th style="text-align:right;">Actions</th></tr></thead><tbody>';
+            var allProfiles = window.getPermissionProfilesList();
             for (var i = 0; i < analysts.length; i++) {
                 var u = analysts[i];
                 var priv = u.privilege || 'analyst';
-                var privLabel = priv === 'viewer' ? '👁 Read-Only Viewer' : '⚡ SOC Analyst';
+                var pObj = window.getPermissionProfileById(priv);
+                var privLabel = pObj ? pObj.name : priv;
+                var optsHtml = allProfiles.map(function (pr) {
+                    return '<option value="' + esc(pr.id) + '" ' + (priv === pr.id ? 'selected' : '') + '>' + esc(pr.name) + '</option>';
+                }).join('');
                 html += '<tr>' +
                     '<td><span class="tab-color-dot" style="display:inline-block;margin-right:6px;background:' + esc(u.color || '#007AFF') + ';"></span><strong>' + esc(u.name) + '</strong> <span style="font-size:11px;color:var(--text-tertiary);">' + esc(u.role || '') + '</span></td>' +
                     '<td class="mono-cell">' + esc(u.callsign || '') + '</td>' +
                     '<td>' +
                     (unlocked
-                        ? '<select class="hig-select" style="height:26px;font-size:11.5px;padding:1px 6px;width:165px;" onchange="changeUserPrivilege(\'' + esc(u.id) + '\', this.value)">' +
-                          '  <option value="analyst" ' + (priv === 'analyst' ? 'selected' : '') + '>⚡ SOC Analyst (Edit Own Tab)</option>' +
-                          '  <option value="viewer" ' + (priv === 'viewer' ? 'selected' : '') + '>👁 Read-Only Viewer</option>' +
-                          '</select>'
-                        : '<span class="hig-pill ' + (priv === 'viewer' ? 'hig-pill-neutral' : 'hig-pill-blue') + '">' + privLabel + '</span>') +
+                        ? '<select class="hig-select" style="height:26px;font-size:11.5px;padding:1px 6px;width:185px;" onchange="changeUserPrivilege(\'' + esc(u.id) + '\', this.value)">' + optsHtml + '</select>'
+                        : '<span class="hig-pill ' + (!pObj.canEditOwnWorkspace ? 'hig-pill-neutral' : 'hig-pill-blue') + '">' + esc(privLabel) + '</span>') +
                     '</td>' +
                     '<td style="text-align:right;">' +
                     (unlocked
@@ -344,7 +385,7 @@
 
     window.changeUserPrivilege = function (analystId, newPrivilege) {
         if (!window.requireCaseOwner('change user privileges')) return;
-        var priv = newPrivilege === 'viewer' ? 'viewer' : 'analyst';
+        var priv = String(newPrivilege || 'analyst');
         var list = (master_case_data && Array.isArray(master_case_data.analysts)) ? master_case_data.analysts : [];
         for (var i = 0; i < list.length; i++) {
             if (list[i] && list[i].id === analystId) {
@@ -359,7 +400,8 @@
         }
         if (typeof updateMultiplayerChrome === 'function') updateMultiplayerChrome();
         if (typeof scheduleCrashRecoverySave === 'function') scheduleCrashRecoverySave();
-        showAuroraToast('Updated user privilege to ' + (priv === 'viewer' ? 'Read-Only Viewer' : 'SOC Analyst'));
+        var pObj = window.getPermissionProfileById(priv);
+        showAuroraToast('Updated user privilege to ' + (pObj ? pObj.name : priv));
     };
 
     window.ownerDeleteUserFromModal = function (analystId) {

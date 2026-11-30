@@ -264,6 +264,10 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
                     showAuroraToast('Unlock Master or switch to an Analyst Tab to remove rows');
                     return;
                 }
+                if (typeof hasUserPermission === 'function' && !hasUserPermission('canDeleteRows')) {
+                    showAuroraToast('Your permission profile does not allow deleting rows');
+                    return;
+                }
                 var sel = gridObj.getSelection();
                 if (!sel || sel.length === 0) {
                     showAuroraToast('Select one or more rows in the table first');

@@ -234,6 +234,10 @@
        ====================================================================== */
 
     window.openPastePayloadModal = function () {
+        if (typeof hasUserPermission === 'function' && !hasUserPermission('canUseAIExtract')) {
+            showAuroraToast('Your permission profile does not allow AI Payload Extraction');
+            return;
+        }
         initAISubsystem();
         var modal = document.getElementById('modal-paste-payload');
         if (!modal) return;

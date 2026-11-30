@@ -115,7 +115,8 @@ function setCaseConfigTab(tabId) {
 }
 
 function openCasePopup(initialTab) {
-    if (typeof requireCaseOwner === 'function' && !requireCaseOwner('modify Case Settings, MISP & VirusTotal', function () { openCasePopup(initialTab); })) {
+    var canEditCfg = typeof hasUserPermission === 'function' ? hasUserPermission('canEditCaseSettings') : true;
+    if (!canEditCfg && typeof requireCaseOwner === 'function' && !requireCaseOwner('modify Case Settings, MISP & VirusTotal', function () { openCasePopup(initialTab); })) {
         return;
     }
     var modal = document.getElementById('modal-case-config');

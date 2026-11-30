@@ -315,6 +315,21 @@
 
         document.getElementById('analyst-name-input').value = '';
         document.getElementById('analyst-callsign-input').value = '';
+
+        // Populate customizable Investigation Roles & Permission Profiles from Customization Studio
+        var roleSel = document.getElementById('analyst-role-select');
+        if (roleSel && window.auroraStudioConfig && Array.isArray(window.auroraStudioConfig.investigationRoles)) {
+            roleSel.innerHTML = window.auroraStudioConfig.investigationRoles.map(function (r) {
+                return '<option value="' + esc(r) + '">' + esc(r) + '</option>';
+            }).join('');
+        }
+        var privSel = document.getElementById('analyst-privilege-select');
+        if (privSel && typeof getPermissionProfilesList === 'function') {
+            privSel.innerHTML = getPermissionProfilesList().map(function (pr) {
+                return '<option value="' + esc(pr.id) + '">' + esc(pr.name) + '</option>';
+            }).join('');
+        }
+
         modal.classList.add('open');
         setTimeout(function () {
             document.getElementById('analyst-name-input').focus();
@@ -369,7 +384,8 @@
        ====================================================================== */
 
     window.openMergeReviewModal = function () {
-        if (typeof requireCaseOwner === 'function' && !requireCaseOwner('merge analyst work into Master', window.openMergeReviewModal)) {
+        var canMerge = typeof hasUserPermission === 'function' ? hasUserPermission('canMergeToMaster') : true;
+        if (!canMerge && typeof requireCaseOwner === 'function' && !requireCaseOwner('merge analyst work into Master', window.openMergeReviewModal)) {
             return;
         }
         syncAllChanges();
