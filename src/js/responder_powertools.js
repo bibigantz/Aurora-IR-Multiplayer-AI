@@ -16,6 +16,8 @@
     'use strict';
 
     var _sitrepLang = 'he';
+    var _sitrepScope = 'all'; // 'all' | 'since_last' | 'since_time'
+    var _sitrepCustomSinceMs = 0;
     var _blocklistMode = 'fw_raw';
     var _selectedNewCaseTplIdx = -1; // -1 = Blank Case
 
@@ -246,13 +248,88 @@
     };
 
     /* ======================================================================
-       2. 1-Click Executive SitRep Generator (Hebrew & English + HTML Export)
+       2. 1-Click Executive SitRep Generator (Hebrew & English + Delta Mode)
        ====================================================================== */
+
+    function getSitRepStorageKey() {
+        var cid = (typeof master_case_data !== 'undefined' && master_case_data && master_case_data.case_id) || 'default';
+        return 'sir_last_sitrep_at_' + String(cid);
+    }
+
+    function getLastSitRepTimestampMs() {
+        var iso = (typeof master_case_data !== 'undefined' && master_case_data && master_case_data.last_sitrep_at) || '';
+        if (!iso) {
+            try { iso = localStorage.getItem(getSitRepStorageKey()) || ''; } catch (_) {}
+        }
+        var ms = iso ? Date.parse(iso) : NaN;
+        return isNaN(ms) ? 0 : ms;
+    }
+
+    function saveLastSitRepTimestampNow() {
+        var iso = new Date().toISOString();
+        if (typeof master_case_data !== 'undefined' && master_case_data) {
+            master_case_data.last_sitrep_at = iso;
+        }
+        if (typeof case_data !== 'undefined' && case_data) {
+            case_data.last_sitrep_at = iso;
+        }
+        try { localStorage.setItem(getSitRepStorageKey(), iso); } catch (_) {}
+        if (typeof scheduleCrashRecoverySave === 'function') scheduleCrashRecoverySave();
+        return Date.parse(iso);
+    }
+
+    function formatLocalDateTimeInput(ms) {
+        var d = new Date(ms || (Date.now() - 3600000));
+        var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function formatDisplayTime(ms) {
+        if (!ms) return '';
+        var d = new Date(ms);
+        var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function getRecordEffectiveTimestampMs(rec) {
+        if (!rec || typeof rec !== 'object') return 0;
+        var candidates = [rec.updated_at, rec.date_updated, rec.date_added, rec.date_time];
+        for (var i = 0; i < candidates.length; i++) {
+            var v = candidates[i];
+            if (v === null || v === undefined || v === '') continue;
+            if (typeof v === 'number' && !isNaN(v) && v > 0) return v;
+            var s = String(v).trim();
+            if (!s) continue;
+            // Support "YYYY-MM-DD HH:MM:SS"
+            if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) {
+                var parsedSpace = Date.parse(s.replace(' ', 'T') + (s.indexOf('Z') === -1 ? 'Z' : ''));
+                if (!isNaN(parsedSpace)) return parsedSpace;
+            }
+            var parsed = Date.parse(s);
+            if (!isNaN(parsed)) return parsed;
+        }
+        return 0;
+    }
+
+    function getActiveSitRepCutoffMs() {
+        if (_sitrepScope === 'since_last') {
+            return getLastSitRepTimestampMs();
+        }
+        if (_sitrepScope === 'since_time') {
+            return _sitrepCustomSinceMs || 0;
+        }
+        return 0;
+    }
 
     window.openSitRepModal = function () {
         syncAllChanges();
         var cfg = window.auroraStudioConfig || {};
         _sitrepLang = cfg.sitrepDefaultLang || 'he';
+        if (!_sitrepCustomSinceMs) {
+            _sitrepCustomSinceMs = getLastSitRepTimestampMs() || (Date.now() - 3600000);
+        }
+        var inp = document.getElementById('sitrep-since-input');
+        if (inp) inp.value = formatLocalDateTimeInput(_sitrepCustomSinceMs);
         var modal = document.getElementById('modal-sitrep');
         if (!modal) return;
         refreshSitRepPreview();
@@ -269,57 +346,132 @@
         refreshSitRepPreview();
     };
 
+    window.setSitRepScope = function (scope) {
+        _sitrepScope = (scope === 'since_last' || scope === 'since_time') ? scope : 'all';
+        if (_sitrepScope === 'since_time' && !_sitrepCustomSinceMs) {
+            _sitrepCustomSinceMs = getLastSitRepTimestampMs() || (Date.now() - 3600000);
+            var inp = document.getElementById('sitrep-since-input');
+            if (inp) inp.value = formatLocalDateTimeInput(_sitrepCustomSinceMs);
+        }
+        refreshSitRepPreview();
+    };
+
+    window.onSitRepCustomTimeChange = function (val) {
+        var ms = val ? Date.parse(val) : NaN;
+        if (!isNaN(ms)) {
+            _sitrepCustomSinceMs = ms;
+            _sitrepScope = 'since_time';
+            refreshSitRepPreview();
+        }
+    };
+
+    window.markSitRepCheckpointNow = function () {
+        var nowMs = saveLastSitRepTimestampNow();
+        _sitrepCustomSinceMs = nowMs;
+        var inp = document.getElementById('sitrep-since-input');
+        if (inp) inp.value = formatLocalDateTimeInput(nowMs);
+        refreshSitRepPreview();
+        showAuroraToast(_sitrepLang === 'he'
+            ? 'נקודת הציון לעדכון האחרון נשמרה (' + formatDisplayTime(nowMs) + ')'
+            : 'SitRep checkpoint set to ' + formatDisplayTime(nowMs));
+    };
+
     function generateSitRepText(lang) {
         var cfg = window.auroraStudioConfig || {};
         var sec = cfg.sitrepSections || {};
         var isHe = lang === 'he';
-        var nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+        var nowStr = formatDisplayTime(Date.now());
         var cid = master_case_data.case_id || 'INC-2026-001';
         var client = master_case_data.client || (isHe ? 'כללי' : 'Internal');
         var tlp = cfg.sitrepClassification || 'TLP:AMBER+STRICT';
-        var org = cfg.orgName || 'DFIR Team';
+        var org = cfg.orgName || 'SOC / IR Team';
 
-        var invSys = case_data.investigated_systems || [];
-        var acc = case_data.compromised_accounts || [];
-        var mal = case_data.malware || [];
-        var net = case_data.network_indicators || [];
-        var tl = case_data.timeline || [];
-        var acts = (case_data.actions || []).filter(function (a) {
-            var s = String(a.status || '').toLowerCase();
-            return s !== 'completed' && s !== 'closed' && s !== 'rejected';
-        });
+        var isDelta = _sitrepScope !== 'all';
+        var cutoffMs = getActiveSitRepCutoffMs();
+        var filterRecs = function (arr) {
+            var list = Array.isArray(arr) ? arr : [];
+            if (!isDelta || !cutoffMs) return list;
+            return list.filter(function (r) { return getRecordEffectiveTimestampMs(r) >= cutoffMs; });
+        };
+
+        var invSys = filterRecs(case_data.investigated_systems);
+        var acc = filterRecs(case_data.compromised_accounts);
+        var mal = filterRecs(case_data.malware);
+        var net = filterRecs(case_data.network_indicators);
+        var tl = filterRecs(case_data.timeline);
+        var notes = filterRecs(case_data.casenotes);
+        var actsAll = filterRecs(case_data.actions);
+        var acts = isDelta
+            ? actsAll
+            : actsAll.filter(function (a) {
+                var s = String(a.status || '').toLowerCase();
+                return s !== 'completed' && s !== 'closed' && s !== 'rejected';
+            });
+
+        var totalDeltaCount = invSys.length + acc.length + mal.length + net.length + tl.length + acts.length + notes.length;
+
+        // Update status pill in modal
+        var statusEl = document.getElementById('sitrep-delta-status');
+        if (statusEl) {
+            var lastMs = getLastSitRepTimestampMs();
+            if (!isDelta) {
+                statusEl.textContent = lastMs
+                    ? (isHe ? 'עדכון אחרון שנשלח: ' + formatDisplayTime(lastMs) : 'Last sent: ' + formatDisplayTime(lastMs))
+                    : (isHe ? 'טרם נשלח עדכון קודם' : 'No previous SitRep sent');
+                statusEl.className = 'hig-pill hig-pill-neutral';
+            } else if (_sitrepScope === 'since_last' && !lastMs) {
+                statusEl.textContent = isHe ? 'טרם סומן עדכון אחרון — מציג הכל' : 'No prior checkpoint — showing all';
+                statusEl.className = 'hig-pill hig-pill-amber';
+            } else {
+                statusEl.textContent = isHe
+                    ? (totalDeltaCount + ' עדכונים מאז ' + formatDisplayTime(cutoffMs))
+                    : (totalDeltaCount + ' update(s) since ' + formatDisplayTime(cutoffMs));
+                statusEl.className = totalDeltaCount > 0 ? 'hig-pill hig-pill-blue' : 'hig-pill hig-pill-neutral';
+            }
+        }
 
         var lines = [];
         if (isHe) {
-            lines.push('[' + tlp + '] דוח תמונת מצב אירוע סייבר (SitRep) — ' + cid);
-            lines.push('ארגון / לקוח: ' + client + ' | צוות: ' + org + ' | עדכון: ' + nowStr);
+            if (isDelta && cutoffMs) {
+                lines.push('[' + tlp + '] דוח עדכון ביניים למנהלים (SitRep Delta) — ' + cid);
+                lines.push('ארגון / לקוח: ' + client + ' | צוות: ' + org + ' | מועד הפקה: ' + nowStr);
+                lines.push('טווח עדכונים: שינויים וממצאים חדשים מאז ' + formatDisplayTime(cutoffMs) + ' (סה"כ ' + totalDeltaCount + ' פריטים)');
+            } else {
+                lines.push('[' + tlp + '] דוח תמונת מצב אירוע סייבר (SitRep) — ' + cid);
+                lines.push('ארגון / לקוח: ' + client + ' | צוות: ' + org + ' | עדכון: ' + nowStr);
+            }
             lines.push('================================================================');
-            if (sec.summary !== false) {
+            if (isDelta && cutoffMs && totalDeltaCount === 0) {
+                lines.push('\n■ סטטוס עדכון:');
+                lines.push('לא נרשמו ממצאים חדשים או שינויים מאז ' + formatDisplayTime(cutoffMs) + '. החקירה נמשכת כסדרה.');
+                return lines.join('\n');
+            }
+            if (sec.summary !== false && (!isDelta || !cutoffMs)) {
                 lines.push('\n■ תקציר מנהלים:');
                 lines.push(master_case_data.summary || 'חקירה פעילה בעיצומה. להלן ריכוז הממצאים והפעולות הנדרשות.');
             }
-            if (sec.hosts !== false) {
+            if (sec.hosts !== false && (!isDelta || invSys.length > 0)) {
                 lines.push('\n■ מערכות נחקרות / נגועות (' + invSys.length + '):');
                 if (invSys.length === 0) lines.push('  - טרם תועדו שרתים נגועים.');
                 invSys.forEach(function (h) {
                     lines.push('  - ' + (h.hostname || '?') + ' [' + (h.verdict || 'בבדיקה') + ']' + (h.summary ? ' — ' + h.summary : ''));
                 });
             }
-            if (sec.accounts !== false) {
+            if (sec.accounts !== false && (!isDelta || acc.length > 0)) {
                 lines.push('\n■ חשבונות שנפרצו לאיפוס/ניטור (' + acc.length + '):');
                 if (acc.length === 0) lines.push('  - לא זוהו חשבונות פרוצים עד כה.');
                 acc.forEach(function (a) {
                     lines.push('  - ' + (a.domain ? a.domain + '\\' : '') + (a.account_name || '?') + (a.privileges ? ' (' + a.privileges + ')' : '') + (a.context ? ' — ' + a.context : ''));
                 });
             }
-            if (sec.malware !== false) {
+            if (sec.malware !== false && (!isDelta || mal.length > 0)) {
                 lines.push('\n■ נוזקות וקבצים זדוניים לחסימה ב-EDR (' + mal.length + '):');
                 if (mal.length === 0) lines.push('  - טרם תועדו קבצים זדוניים.');
                 mal.forEach(function (m) {
                     lines.push('  - ' + (m.text || 'קובץ') + (m.md5 ? ' | Hash: ' + m.md5 : '') + (m.hostname ? ' | שרת: ' + m.hostname : ''));
                 });
             }
-            if (sec.network !== false) {
+            if (sec.network !== false && (!isDelta || net.length > 0)) {
                 lines.push('\n■ אינדיקטורים רשתיים לחסימה ב-FW (' + net.length + '):');
                 if (net.length === 0) lines.push('  - טרם תועדו כתובות C2 / רשת.');
                 net.forEach(function (n) {
@@ -327,48 +479,67 @@
                 });
             }
             if (sec.timeline !== false && tl.length > 0) {
-                lines.push('\n■ אבני דרך מרכזיות בציר הזמן (אחרונים):');
-                tl.slice(-5).forEach(function (e) {
+                var tlSlice = isDelta ? tl : tl.slice(-5);
+                lines.push('\n■ ' + (isDelta ? 'אירועים חדשים/מעודכנים בציר הזמן (' + tlSlice.length + '):' : 'אבני דרך מרכזיות בציר הזמן (אחרונים):'));
+                tlSlice.forEach(function (e) {
                     lines.push('  - [' + (e.date_time || 'UTC') + '] ' + (e.event_host || '') + ': ' + (e.event_data || ''));
                 });
             }
-            if (sec.actions !== false) {
-                lines.push('\n■ משימות פתוחות להמשך ביצוע (' + acts.length + '):');
+            if (isDelta && notes.length > 0) {
+                lines.push('\n■ הערות חקירה חדשות (' + notes.length + '):');
+                notes.forEach(function (nt) {
+                    lines.push('  - ' + (nt.note || nt.text || '') + (nt.owner ? ' (' + nt.owner + ')' : ''));
+                });
+            }
+            if (sec.actions !== false && (!isDelta || acts.length > 0)) {
+                lines.push('\n■ ' + (isDelta ? 'משימות חדשות / שעודכנו (' + acts.length + '):' : 'משימות פתוחות להמשך ביצוע (' + acts.length + '):'));
                 if (acts.length === 0) lines.push('  - אין משימות פתוחות.');
                 acts.forEach(function (tk) {
-                    lines.push('  - [ ] ' + tk.task + (tk.owner ? ' (אחראי: ' + tk.owner + ')' : ''));
+                    var doneMark = /completed|closed/i.test(String(tk.status || '')) ? '[✓]' : '[ ]';
+                    lines.push('  - ' + doneMark + ' ' + tk.task + (tk.status && isDelta ? ' [' + tk.status + ']' : '') + (tk.owner ? ' (אחראי: ' + tk.owner + ')' : ''));
                 });
             }
         } else {
-            lines.push('[' + tlp + '] INCIDENT SITUATION REPORT (SitRep) — ' + cid);
-            lines.push('Client: ' + client + ' | Team: ' + org + ' | Generated: ' + nowStr);
+            if (isDelta && cutoffMs) {
+                lines.push('[' + tlp + '] INCREMENTAL SITREP UPDATE (DELTA) — ' + cid);
+                lines.push('Client: ' + client + ' | Team: ' + org + ' | Generated: ' + nowStr);
+                lines.push('Scope: New & updated items since ' + formatDisplayTime(cutoffMs) + ' (' + totalDeltaCount + ' item(s))');
+            } else {
+                lines.push('[' + tlp + '] INCIDENT SITUATION REPORT (SitRep) — ' + cid);
+                lines.push('Client: ' + client + ' | Team: ' + org + ' | Generated: ' + nowStr);
+            }
             lines.push('================================================================');
-            if (sec.summary !== false) {
+            if (isDelta && cutoffMs && totalDeltaCount === 0) {
+                lines.push('\n■ UPDATE STATUS:');
+                lines.push('No new findings or record updates since ' + formatDisplayTime(cutoffMs) + '. Investigation continues.');
+                return lines.join('\n');
+            }
+            if (sec.summary !== false && (!isDelta || !cutoffMs)) {
                 lines.push('\n■ EXECUTIVE SUMMARY:');
                 lines.push(master_case_data.summary || 'Active DFIR investigation in progress.');
             }
-            if (sec.hosts !== false) {
+            if (sec.hosts !== false && (!isDelta || invSys.length > 0)) {
                 lines.push('\n■ INVESTIGATED / COMPROMISED HOSTS (' + invSys.length + '):');
                 if (invSys.length === 0) lines.push('  - None recorded yet.');
                 invSys.forEach(function (h) {
                     lines.push('  - ' + (h.hostname || '?') + ' [' + (h.verdict || 'Triage') + ']' + (h.summary ? ' — ' + h.summary : ''));
                 });
             }
-            if (sec.accounts !== false) {
+            if (sec.accounts !== false && (!isDelta || acc.length > 0)) {
                 lines.push('\n■ COMPROMISED ACCOUNTS (' + acc.length + '):');
                 if (acc.length === 0) lines.push('  - None recorded yet.');
                 acc.forEach(function (a) {
                     lines.push('  - ' + (a.domain ? a.domain + '\\' : '') + (a.account_name || '?') + (a.privileges ? ' (' + a.privileges + ')' : '') + (a.context ? ' — ' + a.context : ''));
                 });
             }
-            if (sec.malware !== false) {
+            if (sec.malware !== false && (!isDelta || mal.length > 0)) {
                 lines.push('\n■ MALWARE & EDR HASHES (' + mal.length + '):');
                 if (mal.length === 0) lines.push('  - None recorded yet.');
                 mal.forEach(function (m) {
                     lines.push('  - ' + (m.text || 'File') + (m.md5 ? ' | Hash: ' + m.md5 : '') + (m.hostname ? ' | Host: ' + m.hostname : ''));
                 });
             }
-            if (sec.network !== false) {
+            if (sec.network !== false && (!isDelta || net.length > 0)) {
                 lines.push('\n■ NETWORK IOCs (' + net.length + '):');
                 if (net.length === 0) lines.push('  - None recorded yet.');
                 net.forEach(function (n) {
@@ -376,16 +547,24 @@
                 });
             }
             if (sec.timeline !== false && tl.length > 0) {
-                lines.push('\n■ KEY TIMELINE MILESTONES:');
-                tl.slice(-5).forEach(function (e) {
+                var tlEnSlice = isDelta ? tl : tl.slice(-5);
+                lines.push('\n■ ' + (isDelta ? 'NEW / UPDATED TIMELINE EVENTS (' + tlEnSlice.length + '):' : 'KEY TIMELINE MILESTONES:'));
+                tlEnSlice.forEach(function (e) {
                     lines.push('  - [' + (e.date_time || 'UTC') + '] ' + (e.event_host || '') + ': ' + (e.event_data || ''));
                 });
             }
-            if (sec.actions !== false) {
-                lines.push('\n■ OPEN ACTION ITEMS (' + acts.length + '):');
+            if (isDelta && notes.length > 0) {
+                lines.push('\n■ NEW CASE NOTES (' + notes.length + '):');
+                notes.forEach(function (nt) {
+                    lines.push('  - ' + (nt.note || nt.text || '') + (nt.owner ? ' (' + nt.owner + ')' : ''));
+                });
+            }
+            if (sec.actions !== false && (!isDelta || acts.length > 0)) {
+                lines.push('\n■ ' + (isDelta ? 'NEW / UPDATED ACTION ITEMS (' + acts.length + '):' : 'OPEN ACTION ITEMS (' + acts.length + '):'));
                 if (acts.length === 0) lines.push('  - All tasks completed.');
                 acts.forEach(function (tk) {
-                    lines.push('  - [ ] ' + tk.task + (tk.owner ? ' (' + tk.owner + ')' : ''));
+                    var doneEn = /completed|closed/i.test(String(tk.status || '')) ? '[✓]' : '[ ]';
+                    lines.push('  - ' + doneEn + ' ' + tk.task + (tk.status && isDelta ? ' [' + tk.status + ']' : '') + (tk.owner ? ' (' + tk.owner + ')' : ''));
                 });
             }
         }
@@ -398,6 +577,16 @@
         var enBtn = document.getElementById('sitrep-btn-en');
         if (heBtn) heBtn.classList.toggle('active', _sitrepLang === 'he');
         if (enBtn) enBtn.classList.toggle('active', _sitrepLang === 'en');
+
+        var scAll = document.getElementById('sitrep-scope-all');
+        var scLast = document.getElementById('sitrep-scope-last');
+        var scTime = document.getElementById('sitrep-scope-time');
+        var sinceInp = document.getElementById('sitrep-since-input');
+        if (scAll) scAll.classList.toggle('active', _sitrepScope === 'all');
+        if (scLast) scLast.classList.toggle('active', _sitrepScope === 'since_last');
+        if (scTime) scTime.classList.toggle('active', _sitrepScope === 'since_time');
+        if (sinceInp) sinceInp.style.display = _sitrepScope === 'since_time' ? 'inline-block' : 'none';
+
         if (ta) {
             ta.dir = _sitrepLang === 'he' ? 'rtl' : 'ltr';
             ta.value = generateSitRepText(_sitrepLang);
@@ -408,7 +597,18 @@
         var ta = document.getElementById('sitrep-output-textarea');
         if (!ta) return;
         copyTextToClipboard(ta.value);
-        showAuroraToast(_sitrepLang === 'he' ? 'דוח ה-SitRep הועתק ללוח!' : 'SitRep copied to clipboard!');
+        var nowMs = saveLastSitRepTimestampNow();
+        // Update status pill without wiping what the user just copied
+        var statusEl = document.getElementById('sitrep-delta-status');
+        if (statusEl) {
+            statusEl.textContent = _sitrepLang === 'he'
+                ? ('נשלח עכשיו: ' + formatDisplayTime(nowMs))
+                : ('Sent just now: ' + formatDisplayTime(nowMs));
+            statusEl.className = 'hig-pill hig-pill-green';
+        }
+        showAuroraToast(_sitrepLang === 'he'
+            ? 'דוח ה-SitRep הועתק ללוח! נקודת העדכון האחרון נשמרה.'
+            : 'SitRep copied! Checkpoint saved for next incremental update.');
     };
 
     window.exportSitRepHtmlFile = function () {
@@ -416,9 +616,10 @@
         if (!ta) return;
         try {
             var remote = require('electron').remote;
+            var suffix = _sitrepScope === 'all' ? '_SitRep.html' : '_SitRep_Delta.html';
             var selected = remote.dialog.showSaveDialog({
                 title: 'Export Executive SitRep HTML',
-                defaultPath: 'SIR_' + (master_case_data.case_id || 'Case') + '_SitRep.html',
+                defaultPath: 'SIR_' + (master_case_data.case_id || 'Case') + suffix,
                 filters: [{ name: 'HTML Report', extensions: ['html'] }]
             });
             var target = normalizeDialogPath(selected);
@@ -428,7 +629,8 @@
                 '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#F5F5F7;color:#1D1D1F;padding:36px;max-width:860px;margin:0 auto;}pre{white-space:pre-wrap;background:#fff;padding:28px;border-radius:16px;border:1px solid rgba(0,0,0,0.1);line-height:1.65;font-family:inherit;font-size:14px;}</style></head>' +
                 '<body><pre>' + esc(ta.value) + '</pre></body></html>';
             require('fs').writeFileSync(target, htmlDoc, 'utf8');
-            showAuroraToast('Saved HTML Executive SitRep');
+            saveLastSitRepTimestampNow();
+            showAuroraToast(_sitrepLang === 'he' ? 'דוח ה-SitRep נשמר ונקודת העדכון האחרון עודכנה' : 'Saved HTML Executive SitRep & updated checkpoint');
         } catch (err) {
             w2alert('Export failed: ' + err.message);
         }

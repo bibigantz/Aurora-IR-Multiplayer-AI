@@ -296,6 +296,9 @@ function wireStandardGridToolbar(gridObj, extraDefaultsFn) {
         if (origOnChange) origOnChange(event);
         event.onComplete = function () {
             try {
+                if (gridObj.records && gridObj.records[event.index] && typeof persistenceEngine === 'object' && persistenceEngine.nowISO) {
+                    gridObj.records[event.index].updated_at = persistenceEngine.nowISO();
+                }
                 var colObj = gridObj.columns[event.column];
                 if (colObj && (colObj.field === 'event_host' || colObj.field === 'hostname') && event.value_new && typeof ensureHostInSystemsInventory === 'function') {
                     ensureHostInSystemsInventory(event.value_new);

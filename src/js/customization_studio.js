@@ -304,6 +304,16 @@
             return String(overrides[key]).trim();
         }
         var useHe = cfg.uiLabelLang === 'he';
+        // If the user renamed "sitrep", automatically propagate to all SitRep-related buttons unless separately overridden
+        if (overrides.sitrep && String(overrides.sitrep).trim()) {
+            var customSitrep = String(overrides.sitrep).trim();
+            if (key === 'ov_sitrep') {
+                return (useHe ? 'הפקת ' : 'Generate ') + customSitrep;
+            }
+            if (key === 'menu_sitrep') {
+                return (useHe ? 'הפקת ' : 'Generate ') + customSitrep + '…';
+            }
+        }
         for (var i = 0; i < DEFAULT_BUTTON_LABELS.length; i++) {
             if (DEFAULT_BUTTON_LABELS[i].key === key) {
                 return useHe ? DEFAULT_BUTTON_LABELS[i].labelHe : DEFAULT_BUTTON_LABELS[i].labelEn;
@@ -330,6 +340,19 @@
         if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
             var searchInput = document.getElementById('global-search-input');
             if (searchInput) searchInput.placeholder = L('search_placeholder', 'Search case…');
+
+            // Propagate SitRep custom/translated label into the SitRep modal header & buttons
+            var cfgNow = window.auroraStudioConfig || {};
+            var useHeNow = cfgNow.uiLabelLang === 'he';
+            var sitrepName = L('sitrep', 'SitRep');
+            var sitrepTitle = document.getElementById('sitrep-modal-title');
+            if (sitrepTitle) sitrepTitle.textContent = useHeNow ? ('הפקת ' + sitrepName) : ('1-Click ' + sitrepName + ' Briefing');
+            var sitrepCust = document.getElementById('btn-sitrep-customize');
+            if (sitrepCust) sitrepCust.textContent = useHeNow ? ('התאמת תבנית ' + sitrepName + '…') : ('Customize ' + sitrepName + ' Template…');
+            var sitrepCopy = document.querySelector && document.querySelector('#btn-sitrep-copy span');
+            if (sitrepCopy) sitrepCopy.textContent = useHeNow ? ('העתק ' + sitrepName + ' ללוח') : ('Copy ' + sitrepName + ' to Clipboard');
+            var sitrepExp = document.querySelector && document.querySelector('#btn-sitrep-export span');
+            if (sitrepExp) sitrepExp.textContent = useHeNow ? ('ייצוא ' + sitrepName + ' ל-HTML') : ('Export ' + sitrepName + ' HTML');
         }
 
         // Any menu item / button tagged with data-btn-key
@@ -520,7 +543,7 @@
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'buttons' ? 'active' : '') + '" onclick="setStudioSubTab(\'buttons\')">' + (useHe ? '2. שמות כפתורים' : '2. Button Labels') + '</button>' +
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'templates' ? 'active' : '') + '" onclick="setStudioSubTab(\'templates\')">' + (useHe ? '3. תבניות פק"ל (' + cfg.templates.length + ')' : '3. Playbooks (' + cfg.templates.length + ')') + '</button>' +
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'dictionaries' ? 'active' : '') + '" onclick="setStudioSubTab(\'dictionaries\')">' + (useHe ? '4. רשימות נפתחות' : '4. Dropdowns') + '</button>' +
-            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'sitrep' ? 'active' : '') + '" onclick="setStudioSubTab(\'sitrep\')">' + (useHe ? '5. SitRep ומיתוג' : '5. SitRep &amp; Branding') + '</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'sitrep' ? 'active' : '') + '" onclick="setStudioSubTab(\'sitrep\')">' + (useHe ? '5. ' + esc(window.getStudioButtonLabel('sitrep', 'SitRep')) + ' ומיתוג' : '5. ' + esc(window.getStudioButtonLabel('sitrep', 'SitRep')) + ' &amp; Branding') + '</button>' +
             '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'roles' ? 'active' : '') + '" onclick="setStudioSubTab(\'roles\')">' + (useHe ? '6. תפקידים והרשאות' : '6. Roles &amp; Permissions') + '</button>' +
             '  </div>' +
             '  <button type="button" class="hig-btn" onclick="selectModule(\'overview\')">' + (useHe ? 'סיום' : 'Done') + '</button>' +
@@ -589,6 +612,9 @@
             delete window.auroraStudioConfig.buttonLabels[key];
         }
         saveStudioConfig();
+        if (key === 'sitrep' && typeof active_module_id !== 'undefined' && active_module_id === 'studio_settings') {
+            renderCustomizationStudio(document.getElementById('custom-view-host'));
+        }
     };
 
     window.clearStudioButtonOverrides = function () {

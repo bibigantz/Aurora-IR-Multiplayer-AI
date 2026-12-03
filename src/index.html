@@ -418,7 +418,7 @@
     <div class="hig-modal wide">
         <div class="hig-modal-header">
             <div>
-                <h3 class="hig-modal-title">1-Click Incident SitRep Briefing</h3>
+                <h3 id="sitrep-modal-title" class="hig-modal-title">1-Click Incident SitRep Briefing</h3>
                 <p class="hig-modal-subtitle">Ready-to-send status report compiled live from your active case findings. Customize sections in Studio.</p>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
@@ -430,13 +430,27 @@
             </div>
         </div>
         <div class="hig-modal-body">
-            <textarea id="sitrep-output-textarea" class="hig-textarea mono" rows="16" style="line-height:1.55;"></textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--bg-window);border:var(--border-hairline);">
+                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <div class="hig-segmented">
+                        <button type="button" id="sitrep-scope-all" class="hig-seg-btn active" onclick="setSitRepScope('all')">דוח מלא / Full</button>
+                        <button type="button" id="sitrep-scope-last" class="hig-seg-btn" onclick="setSitRepScope('since_last')">מהעדכון האחרון / Since Last</button>
+                        <button type="button" id="sitrep-scope-time" class="hig-seg-btn" onclick="setSitRepScope('since_time')">משעה מסוימת / Since Time</button>
+                    </div>
+                    <input id="sitrep-since-input" type="datetime-local" class="hig-input mono" style="display:none;height:28px;width:205px;font-size:12px;padding:0 8px;" onchange="onSitRepCustomTimeChange(this.value)">
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span id="sitrep-delta-status" class="hig-pill hig-pill-neutral" style="font-size:11px;"></span>
+                    <button type="button" id="sitrep-mark-now-btn" class="hig-btn hig-btn-subtle" style="height:24px;padding:0 8px;font-size:11px;" onclick="markSitRepCheckpointNow()" title="Set 'Last SitRep' checkpoint to right now"><i class="fa fa-flag"></i> Mark Now</button>
+                </div>
+            </div>
+            <textarea id="sitrep-output-textarea" class="hig-textarea mono" rows="15" style="line-height:1.55;"></textarea>
         </div>
         <div class="hig-modal-footer">
-            <button type="button" class="hig-btn" onclick="closeSitRepModal(); selectModule('studio_settings'); setStudioSubTab('sitrep');">Customize SitRep Template…</button>
+            <button type="button" id="btn-sitrep-customize" class="hig-btn" onclick="closeSitRepModal(); selectModule('studio_settings'); setStudioSubTab('sitrep');">Customize SitRep Template…</button>
             <div style="display:flex;gap:8px;">
-                <button type="button" class="hig-btn" onclick="exportSitRepHtmlFile()"><i class="fa fa-file-code"></i> Export HTML Report</button>
-                <button type="button" class="hig-btn hig-btn-primary" onclick="copySitRepNow()"><i class="fa fa-copy"></i> Copy SitRep to Clipboard</button>
+                <button type="button" id="btn-sitrep-export" class="hig-btn" onclick="exportSitRepHtmlFile()"><i class="fa fa-file-code"></i> <span>Export HTML Report</span></button>
+                <button type="button" id="btn-sitrep-copy" class="hig-btn hig-btn-primary" onclick="copySitRepNow()"><i class="fa fa-copy"></i> <span>Copy SitRep to Clipboard</span></button>
             </div>
         </div>
     </div>
