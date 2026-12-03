@@ -60,7 +60,7 @@ function createWindow() {
         minHeight: 700,
         autoHideMenuBar: true,
         backgroundColor: '#F5F5F7',
-        title: 'Aurora Incident Response',
+        title: 'SOC Incident Response (SIR)',
         icon: path.join(__dirname, 'icon/aurora.ico')
     })
     win.setMenuBarVisibility(false)
@@ -99,7 +99,7 @@ function createWindow() {
 
     var template = [
         {
-            label: 'Aurora IR',
+            label: 'SOC Incident Response (SIR)',
             submenu: [
                 { label: 'New Case', accelerator: 'CmdOrCtrl+N', click: function () { sendCommand('new_case'); } },
                 { label: 'Open Case…', accelerator: 'CmdOrCtrl+O', click: function () { sendCommand('open_case'); } },
@@ -107,7 +107,7 @@ function createWindow() {
                 { type: 'separator' },
                 { label: 'AI Connection Settings…', accelerator: 'CmdOrCtrl+,', click: function () { sendCommand('ai_settings'); } },
                 { type: 'separator' },
-                { label: 'Quit Aurora', accelerator: 'CmdOrCtrl+Q', click: function () { app.quit(); } }
+                { label: 'Quit SIR', accelerator: 'CmdOrCtrl+Q', click: function () { app.quit(); } }
             ]
         },
         {
@@ -146,9 +146,7 @@ function createWindow() {
             label: 'Help',
             submenu: [
                 { label: 'Help & Playbook (עברית / English)', accelerator: 'F1', click: function () { sendCommand('open_help'); } },
-                { label: 'Help & Playbook (Shortcut)', accelerator: 'CmdOrCtrl+/', click: function () { sendCommand('open_help'); } },
-                { type: 'separator' },
-                { label: 'About Aurora IR', click: function () { sendCommand('about'); } }
+                { label: 'Help & Playbook (Shortcut)', accelerator: 'CmdOrCtrl+/', click: function () { sendCommand('open_help'); } }
             ]
         }
     ]

@@ -39,6 +39,45 @@
         { id: 'help_guide', section: 'docs', icon: 'fa-book-open', labelEn: 'Help & Playbook', labelHe: 'עזרה ופק"ל IR', visible: true }
     ];
 
+    var DEFAULT_BUTTON_LABELS = [
+        // Topbar primary buttons
+        { key: 'sitrep', group: 'Top Bar', labelEn: 'SitRep', labelHe: 'תמונת מצב' },
+        { key: 'ai_extract', group: 'Top Bar', labelEn: 'AI Extract', labelHe: 'חילוץ AI' },
+        { key: 'merge', group: 'Top Bar', labelEn: 'Merge', labelHe: 'מיזוג לראשי' },
+        { key: 'add_analyst', group: 'Top Bar', labelEn: '+ Analyst', labelHe: '+ הוסף משתמש' },
+        { key: 'master_tab', group: 'Top Bar', labelEn: 'Master', labelHe: 'תיק ראשי' },
+        { key: 'drafts_only', group: 'Top Bar', labelEn: 'Drafts Only', labelHe: 'טיוטות בלבד' },
+        { key: 'set_owner', group: 'Top Bar', labelEn: 'Set Owner', labelHe: 'הגדר מנהל תיק' },
+        { key: 'owner_locked', group: 'Top Bar', labelEn: 'Locked', labelHe: 'נעול' },
+        { key: 'search_placeholder', group: 'Top Bar', labelEn: 'Search case…', labelHe: 'חיפוש בתיק…' },
+        // Overview Dashboard & Quick-Add
+        { key: 'ov_new_case', group: 'Dashboard & Quick-Add', labelEn: 'Load Playbook / New Case', labelHe: 'טען פק"ל / תיק חדש' },
+        { key: 'ov_blocklists', group: 'Dashboard & Quick-Add', labelEn: 'Blocklists (FW / EDR)', labelHe: 'רשימות חסימה (FW / EDR)' },
+        { key: 'ov_sitrep', group: 'Dashboard & Quick-Add', labelEn: 'Generate SitRep', labelHe: 'הפקת תמונת מצב' },
+        { key: 'qa_label', group: 'Dashboard & Quick-Add', labelEn: '⚡ Quick Add', labelHe: '⚡ הוספה מהירה' },
+        { key: 'qa_add', group: 'Dashboard & Quick-Add', labelEn: '+ Add', labelHe: '+ הוסף' },
+        { key: 'qa_paste', group: 'Dashboard & Quick-Add', labelEn: 'Paste Rows', labelHe: 'הדבק שורות' },
+        // Table Toolbar Buttons
+        { key: 'grid_add', group: 'Table Toolbars', labelEn: 'Add', labelHe: 'הוסף שורה' },
+        { key: 'grid_remove', group: 'Table Toolbars', labelEn: 'Remove', labelHe: 'מחק' },
+        { key: 'grid_import', group: 'Table Toolbars', labelEn: 'Import CSV', labelHe: 'ייבוא CSV' },
+        { key: 'grid_export', group: 'Table Toolbars', labelEn: 'Export CSV', labelHe: 'ייצוא CSV' },
+        { key: 'grid_images', group: 'Table Toolbars', labelEn: 'Images', labelHe: 'תמונות' },
+        // Case & Preferences Menus
+        { key: 'menu_new_case', group: 'Menus', labelEn: 'New Case / IR Playbook…', labelHe: 'תיק חדש / תבנית פק"ל…' },
+        { key: 'menu_open_case', group: 'Menus', labelEn: 'Open Case…', labelHe: 'פתח תיק…' },
+        { key: 'menu_save', group: 'Menus', labelEn: 'Save', labelHe: 'שמור' },
+        { key: 'menu_save_as', group: 'Menus', labelEn: 'Save As…', labelHe: 'שמור בשם…' },
+        { key: 'menu_sitrep', group: 'Menus', labelEn: 'Generate SitRep Briefing…', labelHe: 'הפקת דוח תמונת מצב…' },
+        { key: 'menu_blocklists', group: 'Menus', labelEn: 'Export Blocklists (FW / EDR / AD)…', labelHe: 'ייצוא רשימות חסימה (FW/EDR/AD)…' },
+        { key: 'menu_case_details', group: 'Menus', labelEn: 'Case Details, MISP & VT…', labelHe: 'פרטי תיק, MISP ו-VT…' },
+        { key: 'menu_reload', group: 'Menus', labelEn: 'Reload from Disk', labelHe: 'טען מחדש מהדיסק' },
+        { key: 'menu_owner_rbac', group: 'Menus', labelEn: 'Case Owner & User Privileges…', labelHe: 'מנהל תיק והרשאות משתמשים…' },
+        { key: 'menu_customize', group: 'Menus', labelEn: 'Customize Tabs, Buttons & Lists…', labelHe: 'התאמה אישית של לשוניות וכפתורים…' },
+        { key: 'menu_llm_settings', group: 'Menus', labelEn: 'LLM Connection Settings…', labelHe: 'הגדרות חיבור AI מקומי…' },
+        { key: 'menu_misp_vt', group: 'Menus', labelEn: 'MISP & VirusTotal Keys…', labelHe: 'מפתחות MISP ו-VirusTotal…' }
+    ];
+
     var DEFAULT_TEMPLATES = [
         {
             id: 'tpl_ransomware',
@@ -113,6 +152,7 @@
                 actions: true
             },
             tabs: JSON.parse(JSON.stringify(DEFAULT_TABS_CONFIG)),
+            buttonLabels: {},
             templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
             dictionaries: {
                 event_types: (data_template.event_types || []).map(function (x) { return x.text; }),
@@ -228,12 +268,16 @@
             if (!Array.isArray(window.auroraStudioConfig.permissionProfiles) || window.auroraStudioConfig.permissionProfiles.length === 0) {
                 window.auroraStudioConfig.permissionProfiles = defaults.permissionProfiles;
             }
+            if (!window.auroraStudioConfig.buttonLabels || typeof window.auroraStudioConfig.buttonLabels !== 'object') {
+                window.auroraStudioConfig.buttonLabels = {};
+            }
         } else {
             window.auroraStudioConfig = defaults;
         }
 
         applyStudioDictionariesToCase();
         renderCustomizableSidebar();
+        applyCustomButtonLabels();
     };
 
     window.saveStudioConfig = function (silent) {
@@ -247,8 +291,98 @@
         } catch (_) {}
         applyStudioDictionariesToCase();
         renderCustomizableSidebar();
+        applyCustomButtonLabels();
         if (!silent && typeof showAuroraToast === 'function') {
             showAuroraToast('Saved customization settings');
+        }
+    };
+
+    window.getStudioButtonLabel = function (key, fallbackEn) {
+        var cfg = window.auroraStudioConfig || {};
+        var overrides = cfg.buttonLabels || {};
+        if (overrides[key] && String(overrides[key]).trim()) {
+            return String(overrides[key]).trim();
+        }
+        var useHe = cfg.uiLabelLang === 'he';
+        for (var i = 0; i < DEFAULT_BUTTON_LABELS.length; i++) {
+            if (DEFAULT_BUTTON_LABELS[i].key === key) {
+                return useHe ? DEFAULT_BUTTON_LABELS[i].labelHe : DEFAULT_BUTTON_LABELS[i].labelEn;
+            }
+        }
+        return fallbackEn || key;
+    };
+
+    window.applyCustomButtonLabels = function () {
+        var L = window.getStudioButtonLabel;
+
+        // Topbar buttons
+        if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+            var sitrepSpan = document.querySelector('#btn-sitrep-top span');
+            if (sitrepSpan) sitrepSpan.textContent = L('sitrep', 'SitRep');
+
+            var aiSpan = document.querySelector('#btn-paste-payload span');
+            if (aiSpan) aiSpan.textContent = L('ai_extract', 'AI Extract');
+
+            var mergeSpan = document.querySelector('#btn-merge-work .btn-label-text') || document.querySelector('#btn-merge-work span:not(#merge-count-badge)');
+            if (mergeSpan) mergeSpan.textContent = L('merge', 'Merge');
+        }
+
+        if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+            var searchInput = document.getElementById('global-search-input');
+            if (searchInput) searchInput.placeholder = L('search_placeholder', 'Search case…');
+        }
+
+        // Any menu item / button tagged with data-btn-key
+        if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+            var tagged = document.querySelectorAll('[data-btn-key]');
+            for (var t = 0; t < tagged.length; t++) {
+                var key = tagged[t].getAttribute('data-btn-key');
+                if (key) tagged[t].textContent = L(key, tagged[t].textContent);
+            }
+        }
+
+        // Refresh dynamic workspace chrome, owner badge, quick-add bar, and overview if active
+        if (typeof updateMultiplayerChrome === 'function') {
+            try { updateMultiplayerChrome(); } catch (_) {}
+        }
+        if (typeof updateOwnerChromeBadge === 'function') {
+            try { updateOwnerChromeBadge(); } catch (_) {}
+        }
+        if (typeof renderQuickAddBar === 'function') {
+            try { renderQuickAddBar(); } catch (_) {}
+        }
+        if (typeof active_module_id !== 'undefined' && active_module_id === 'overview' && typeof renderCaseOverviewDashboard === 'function') {
+            var ovHost = document.getElementById('custom-view-host');
+            if (ovHost) renderCaseOverviewDashboard(ovHost);
+        }
+
+        // Update all 12 w2ui grid toolbars (Add, Remove, Import CSV, Export CSV, Images)
+        if (typeof w2ui === 'object' && w2ui) {
+            var gridKeys = Object.keys(w2ui);
+            var tbMap = {
+                add: L('grid_add', 'Add'),
+                remove: L('grid_remove', 'Remove'),
+                import: L('grid_import', 'Import CSV'),
+                export: L('grid_export', 'Export CSV'),
+                images: L('grid_images', 'Images')
+            };
+            for (var gi = 0; gi < gridKeys.length; gi++) {
+                var gk = gridKeys[gi];
+                if (gk.indexOf('grd_') !== 0 || gk === 'grd_add_misp' || gk === 'grd_import_mapping') continue;
+                var g = w2ui[gk];
+                if (!g || !g.toolbar || !Array.isArray(g.toolbar.items)) continue;
+                var changed = false;
+                for (var bi = 0; bi < g.toolbar.items.length; bi++) {
+                    var item = g.toolbar.items[bi];
+                    if (item && item.id && tbMap[item.id] !== undefined) {
+                        item.caption = tbMap[item.id];
+                        changed = true;
+                    }
+                }
+                if (changed && typeof g.toolbar.refresh === 'function') {
+                    try { g.toolbar.refresh(); } catch (_) {}
+                }
+            }
         }
     };
 
@@ -362,36 +496,40 @@
     window.renderCustomizationStudio = function (container) {
         if (!container) return;
         var cfg = window.auroraStudioConfig;
+        var useHe = cfg.uiLabelLang === 'he';
 
         var html = '<div class="help-page-wrap">' +
             '<div class="help-hero" style="padding:18px 22px;margin-bottom:16px;">' +
             '  <div>' +
             '    <div style="display:flex;align-items:center;margin-bottom:4px;">' +
             '      <span class="hig-pill hig-pill-blue" style="margin-right:6px;">Customization Studio</span>' +
-            '      <span style="font-size:12px;color:var(--text-tertiary);">Tailor Aurora to your IR team\'s exact workflow</span>' +
+            '      <span style="font-size:12px;color:var(--text-tertiary);">' + (useHe ? 'התאמת מערכת SOC Incident Response (SIR) לתהליכי העבודה של הצוות' : 'Tailor SOC Incident Response (SIR) to your SOC &amp; IR team\'s exact workflow') + '</span>' +
             '    </div>' +
-            '    <h2 style="margin:0;font-size:20px;letter-spacing:-0.02em;">Management, Templates &amp; Workspace Customization</h2>' +
+            '    <h2 style="margin:0;font-size:20px;letter-spacing:-0.02em;">' + (useHe ? 'ניהול, תבניות והתאמה אישית של הממשק' : 'Management, Templates &amp; Workspace Customization') + '</h2>' +
             '  </div>' +
             '  <div style="display:flex;align-items:center;">' +
-            '    <button type="button" class="hig-btn" style="margin-right:6px;" onclick="importTeamConfigJSON()"><i class="fa fa-upload"></i> Import Config</button>' +
-            '    <button type="button" class="hig-btn" style="margin-right:6px;" onclick="exportTeamConfigJSON()"><i class="fa fa-download"></i> Export Team Config</button>' +
-            '    <button type="button" class="hig-btn hig-btn-subtle" style="color:var(--accent-red-text);" onclick="resetStudioToDefaults()">Reset Defaults</button>' +
+            '    <button type="button" class="hig-btn" style="margin-right:6px;" onclick="importTeamConfigJSON()"><i class="fa fa-upload"></i> ' + (useHe ? 'ייבוא הגדרות' : 'Import Config') + '</button>' +
+            '    <button type="button" class="hig-btn" style="margin-right:6px;" onclick="exportTeamConfigJSON()"><i class="fa fa-download"></i> ' + (useHe ? 'ייצוא הגדרות צוות' : 'Export Team Config') + '</button>' +
+            '    <button type="button" class="hig-btn hig-btn-subtle" style="color:var(--accent-red-text);" onclick="resetStudioToDefaults()">' + (useHe ? 'איפוס לברירת מחדל' : 'Reset Defaults') + '</button>' +
             '  </div>' +
             '</div>' +
 
-            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
-            '  <div class="hig-segmented">' +
-            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'tabs' ? 'active' : '') + '" onclick="setStudioSubTab(\'tabs\')">1. Sidebar Tabs &amp; UI</button>' +
-            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'templates' ? 'active' : '') + '" onclick="setStudioSubTab(\'templates\')">2. IR Playbook Templates (' + cfg.templates.length + ')</button>' +
-            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'dictionaries' ? 'active' : '') + '" onclick="setStudioSubTab(\'dictionaries\')">3. Dropdowns &amp; Taxonomy</button>' +
-            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'sitrep' ? 'active' : '') + '" onclick="setStudioSubTab(\'sitrep\')">4. SitRep &amp; Team Branding</button>' +
-            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'roles' ? 'active' : '') + '" onclick="setStudioSubTab(\'roles\')">5. Roles &amp; Permissions</button>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">' +
+            '  <div class="hig-segmented" style="flex-wrap:wrap;">' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'tabs' ? 'active' : '') + '" onclick="setStudioSubTab(\'tabs\')">' + (useHe ? '1. לשוניות ושפה' : '1. Sidebar Tabs &amp; UI') + '</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'buttons' ? 'active' : '') + '" onclick="setStudioSubTab(\'buttons\')">' + (useHe ? '2. שמות כפתורים' : '2. Button Labels') + '</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'templates' ? 'active' : '') + '" onclick="setStudioSubTab(\'templates\')">' + (useHe ? '3. תבניות פק"ל (' + cfg.templates.length + ')' : '3. Playbooks (' + cfg.templates.length + ')') + '</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'dictionaries' ? 'active' : '') + '" onclick="setStudioSubTab(\'dictionaries\')">' + (useHe ? '4. רשימות נפתחות' : '4. Dropdowns') + '</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'sitrep' ? 'active' : '') + '" onclick="setStudioSubTab(\'sitrep\')">' + (useHe ? '5. SitRep ומיתוג' : '5. SitRep &amp; Branding') + '</button>' +
+            '    <button type="button" class="hig-seg-btn ' + (_studioTab === 'roles' ? 'active' : '') + '" onclick="setStudioSubTab(\'roles\')">' + (useHe ? '6. תפקידים והרשאות' : '6. Roles &amp; Permissions') + '</button>' +
             '  </div>' +
-            '  <button type="button" class="hig-btn" onclick="selectModule(\'overview\')">Done</button>' +
+            '  <button type="button" class="hig-btn" onclick="selectModule(\'overview\')">' + (useHe ? 'סיום' : 'Done') + '</button>' +
             '</div>';
 
         if (_studioTab === 'tabs') {
             html += renderStudioTabsPane(cfg);
+        } else if (_studioTab === 'buttons') {
+            html += renderStudioButtonsPane(cfg);
         } else if (_studioTab === 'templates') {
             html += renderStudioTemplatesPane(cfg);
         } else if (_studioTab === 'dictionaries') {
@@ -404,6 +542,59 @@
 
         html += '</div>';
         container.innerHTML = html;
+    };
+
+    function renderStudioButtonsPane(cfg) {
+        var useHe = cfg.uiLabelLang === 'he';
+        var overrides = cfg.buttonLabels || {};
+        var rows = DEFAULT_BUTTON_LABELS.map(function (b) {
+            var defLabel = useHe ? b.labelHe : b.labelEn;
+            var curOverride = overrides[b.key] || '';
+            return '<tr>' +
+                '<td style="width:140px;"><span class="hig-pill hig-pill-neutral" style="font-size:10.5px;">' + esc(b.group) + '</span></td>' +
+                '<td style="width:200px;font-weight:600;">' + esc(b.labelEn) + ' <span style="font-size:11px;color:var(--text-tertiary);">(' + esc(b.labelHe) + ')</span></td>' +
+                '<td><input class="hig-input" style="height:28px;font-size:12.5px;" value="' + esc(curOverride) + '" placeholder="' + esc((useHe ? 'ברירת מחדל: ' : 'Default: ') + defLabel) + '" onchange="updateStudioButtonLabel(\'' + esc(b.key) + '\', this.value)"></td>' +
+                '</tr>';
+        }).join('');
+
+        return '<div class="help-doc-card full">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:12px;">' +
+            '  <div>' +
+            '    <h3 style="margin:0 0 3px;">' + (useHe ? 'התאמה אישית של שמות כפתורים (Merge, SitRep, AI Extract ועוד)' : 'Customize Button Labels (Merge, SitRep, AI Extract &amp; Toolbars)') + '</h3>' +
+            '    <p style="margin:0;font-size:12.5px;">' + (useHe ? 'שנה את הטקסט של כל כפתור בסרגל העליון, בתפריטים ובטבלאות. השארת שדה ריק תחזיר את ברירת המחדל לפי השפה הנבחרת.' : 'Rename any topbar button, menu action, or table toolbar button to match your team\'s terminology. Leave blank to use the active language default.') + '</p>' +
+            '  </div>' +
+            '  <div style="display:flex;align-items:center;gap:8px;">' +
+            '    <div class="hig-segmented">' +
+            '      <button type="button" class="hig-seg-btn ' + (cfg.uiLabelLang === 'en' ? 'active' : '') + '" onclick="setSidebarLabelLang(\'en\')">English</button>' +
+            '      <button type="button" class="hig-seg-btn ' + (cfg.uiLabelLang === 'he' ? 'active' : '') + '" onclick="setSidebarLabelLang(\'he\')">עברית</button>' +
+            '    </div>' +
+            '    <button type="button" class="hig-btn hig-btn-subtle" style="color:var(--accent-red-text);" onclick="clearStudioButtonOverrides()">' + (useHe ? 'נקה שינויים ידניים' : 'Clear Custom Names') + '</button>' +
+            '  </div>' +
+            '</div>' +
+            '<table class="glossary-table">' +
+            '  <thead><tr><th>' + (useHe ? 'מיקום' : 'Location') + '</th><th>' + (useHe ? 'כפתור' : 'Button') + '</th><th>' + (useHe ? 'שם מותאם אישית (אופציונלי)' : 'Custom Button Label (Optional Override)') + '</th></tr></thead>' +
+            '  <tbody>' + rows + '</tbody>' +
+            '</table>' +
+            '</div>';
+    }
+
+    window.updateStudioButtonLabel = function (key, val) {
+        if (!window.auroraStudioConfig.buttonLabels || typeof window.auroraStudioConfig.buttonLabels !== 'object') {
+            window.auroraStudioConfig.buttonLabels = {};
+        }
+        var clean = String(val || '').trim();
+        if (clean) {
+            window.auroraStudioConfig.buttonLabels[key] = clean;
+        } else {
+            delete window.auroraStudioConfig.buttonLabels[key];
+        }
+        saveStudioConfig();
+    };
+
+    window.clearStudioButtonOverrides = function () {
+        window.auroraStudioConfig.buttonLabels = {};
+        saveStudioConfig();
+        renderCustomizationStudio(document.getElementById('custom-view-host'));
     };
 
     function renderStudioTabsPane(cfg) {
@@ -427,7 +618,7 @@
             '    <p style="margin:0;font-size:12.5px;">Hide unused modules so your analysts only see relevant tabs, rename tabs to your team\'s terminology, or switch sidebar language.</p>' +
             '  </div>' +
             '  <div style="display:flex;align-items:center;gap:12px;">' +
-            '    <div><span style="font-size:11.5px;color:var(--text-secondary);margin-right:6px;">Sidebar Labels:</span>' +
+            '    <div><span style="font-size:11.5px;color:var(--text-secondary);margin-right:6px;">UI &amp; Buttons Language:</span>' +
             '      <div class="hig-segmented">' +
             '        <button type="button" class="hig-seg-btn ' + (cfg.uiLabelLang === 'en' ? 'active' : '') + '" onclick="setSidebarLabelLang(\'en\')">English</button>' +
             '        <button type="button" class="hig-seg-btn ' + (cfg.uiLabelLang === 'he' ? 'active' : '') + '" onclick="setSidebarLabelLang(\'he\')">עברית</button>' +
@@ -531,7 +722,7 @@
 
         var pillsHtml = items.map(function (val, idx) {
             return '<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-radius:8px;background:var(--bg-window);border:var(--border-hairline);margin-bottom:6px;">' +
-                '<input class="hig-input" style="height:27px;width:280px;background:#fff;" value="' + esc(val) + '" onchange="renameDictEntry(' + idx + ', this.value)">' +
+                '<input class="hig-input" style="height:27px;width:280px;" value="' + esc(val) + '" onchange="renameDictEntry(' + idx + ', this.value)">' +
                 '<button type="button" class="hig-btn" style="height:26px;color:var(--accent-red-text);" onclick="removeDictEntry(' + idx + ')">Remove</button>' +
                 '</div>';
         }).join('');
@@ -876,8 +1067,8 @@
         try {
             var remote = require('electron').remote;
             var selected = remote.dialog.showSaveDialog({
-                title: 'Export Aurora Team Configuration Preset',
-                defaultPath: 'Aurora_Team_Config.json',
+                title: 'Export SOC Incident Response (SIR) Team Configuration Preset',
+                defaultPath: 'SIR_Team_Config.json',
                 filters: [{ name: 'JSON Config', extensions: ['json'] }]
             });
             var target = normalizeDialogPath(selected);
@@ -893,7 +1084,7 @@
         try {
             var remote = require('electron').remote;
             var selected = remote.dialog.showOpenDialog({
-                title: 'Import Aurora Team Configuration Preset',
+                title: 'Import SOC Incident Response (SIR) Team Configuration Preset',
                 filters: [{ name: 'JSON Config', extensions: ['json'] }]
             });
             var chosen = normalizeDialogPath(selected);

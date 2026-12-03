@@ -2,8 +2,8 @@ function export_csv(grid) {
     const { remote } = require('electron');
     const { dialog } = remote;
     var selected = dialog.showSaveDialog({
-        title: 'Export Grid to CSV',
-        defaultPath: grid.name.replace(/^grd_/, '') + '.csv',
+        title: 'Export SOC Incident Response (SIR) Grid to CSV',
+        defaultPath: 'SIR_' + grid.name.replace(/^grd_/, '') + '.csv',
         filters: [{ name: 'CSV File', extensions: ['csv'] }]
     });
     var selectedPath = normalizeDialogPath(selected);

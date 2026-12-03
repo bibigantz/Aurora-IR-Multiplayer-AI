@@ -101,13 +101,14 @@
 
         // Render compact inline Workspace Tabs inside the single top bar
         var tabsEl = document.getElementById('analyst-tabs-container');
+        var _btnL = typeof getStudioButtonLabel === 'function' ? getStudioButtonLabel : function (_k, fb) { return fb; };
         if (tabsEl) {
             var html = '';
             if (allAnalysts.length > 0) {
                 var isMasterActive = active_workspace_id === 'master';
                 var lockMark = !master_direct_edit ? '<i class="fa fa-lock" style="font-size:9.5px;opacity:0.55;"></i>' : '';
                 html += '<button class="workspace-tab ' + (isMasterActive ? 'active' : '') + '" data-tooltip-key="tab_master" onclick="switchWorkspaceTab(\'master\')">' +
-                    '<span>Master</span>' + lockMark +
+                    '<span>' + esc(_btnL('master_tab', 'Master')) + '</span>' + lockMark +
                     '</button>';
 
                 var canDeleteUsers = typeof isOwnerSessionActive === 'function' ? isOwnerSessionActive() : true;
@@ -131,7 +132,7 @@
                 }
             }
 
-            html += '<button class="workspace-add-btn" id="btn-add-analyst" data-tooltip-key="btn_add_analyst" onclick="openAddAnalystModal()">+ Analyst</button>';
+            html += '<button class="workspace-add-btn" id="btn-add-analyst" data-tooltip-key="btn_add_analyst" onclick="openAddAnalystModal()">' + esc(_btnL('add_analyst', '+ Analyst')) + '</button>';
             tabsEl.innerHTML = html;
         }
         if (typeof updateOwnerChromeBadge === 'function') updateOwnerChromeBadge();
@@ -161,9 +162,10 @@
         var draftFilterBtn = document.getElementById('btn-draft-filter');
         if (draftFilterBtn) {
             var showDraftToggle = active_workspace_id !== 'master' && activeDraftCount > 0;
+            var draftsLabel = _btnL('drafts_only', 'Drafts Only');
             draftFilterBtn.style.display = showDraftToggle ? 'inline-flex' : 'none';
             draftFilterBtn.classList.toggle('hig-btn-tinted', active_filter_mode === 'draft');
-            draftFilterBtn.innerHTML = active_filter_mode === 'draft' ? '<span>Drafts Only ✕</span>' : '<span>Drafts Only</span>';
+            draftFilterBtn.innerHTML = active_filter_mode === 'draft' ? '<span>' + esc(draftsLabel) + ' ✕</span>' : '<span>' + esc(draftsLabel) + '</span>';
         }
 
         syncPrefsPopoverUI();
@@ -244,8 +246,9 @@
         active_filter_mode = mode || 'all';
         var draftBtn = document.getElementById('btn-draft-filter');
         if (draftBtn) {
+            var dLbl = typeof getStudioButtonLabel === 'function' ? getStudioButtonLabel('drafts_only', 'Drafts Only') : 'Drafts Only';
             draftBtn.classList.toggle('hig-btn-tinted', active_filter_mode === 'draft');
-            draftBtn.innerHTML = active_filter_mode === 'draft' ? '<span>Drafts Only ✕</span>' : '<span>Drafts Only</span>';
+            draftBtn.innerHTML = active_filter_mode === 'draft' ? '<span>' + esc(dLbl) + ' ✕</span>' : '<span>' + esc(dLbl) + '</span>';
         }
 
         var gridMap = {

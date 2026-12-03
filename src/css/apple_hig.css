@@ -2423,6 +2423,138 @@ html[data-theme="dark"] .w2ui-toolbar input[type="text"] {
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
 }
 
+/* Complete Dark Mode parity: Workspace Tabs, Dashboard Cards, Studio, Modals, w2ui Popups & Scrollbars */
+html[data-theme="dark"] .workspace-tab {
+    background: #25252B;
+    color: var(--text-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+html[data-theme="dark"] .workspace-tab:hover {
+    background: #2F2F37;
+    color: #FFFFFF;
+}
+html[data-theme="dark"] .workspace-tab.active {
+    background: #33333C;
+    color: #FFFFFF;
+    border-color: rgba(10, 132, 255, 0.55);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .workspace-add-btn {
+    background: rgba(10, 132, 255, 0.16);
+    color: #66B2FF;
+    border-color: rgba(10, 132, 255, 0.32);
+}
+html[data-theme="dark"] .workspace-add-btn:hover {
+    background: rgba(10, 132, 255, 0.26);
+    color: #FFFFFF;
+}
+html[data-theme="dark"] .stat-card {
+    background: #1E1E22 !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: var(--text-primary);
+}
+html[data-theme="dark"] .stat-card:hover {
+    background: #26262C !important;
+    border-color: rgba(10, 132, 255, 0.45) !important;
+}
+html[data-theme="dark"] .help-hero,
+html[data-theme="dark"] .help-doc-card,
+html[data-theme="dark"] .diff-card,
+html[data-theme="dark"] .diff-pane,
+html[data-theme="dark"] .rbac-owner-card,
+html[data-theme="dark"] .choose-user-card,
+html[data-theme="dark"] .ai-preview-box {
+    background: #1E1E22 !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    color: var(--text-primary);
+}
+html[data-theme="dark"] .choose-user-card:hover {
+    background: #28282F !important;
+    border-color: var(--accent-blue) !important;
+}
+html[data-theme="dark"] .glossary-table th {
+    background: #24242A !important;
+    color: #C7C7CC !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] .glossary-table td {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    color: #F2F2F7;
+}
+html[data-theme="dark"] .glossary-table tr:hover td {
+    background: rgba(255, 255, 255, 0.03);
+}
+html[data-theme="dark"] .hig-modal,
+html[data-theme="dark"] .hig-dropdown-menu,
+html[data-theme="dark"] #global-search-results {
+    background: #1E1E22 !important;
+    color: var(--text-primary) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .hig-modal-header,
+html[data-theme="dark"] .hig-modal-footer {
+    background: #1A1A1E !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-theme="dark"] .hig-select option,
+html[data-theme="dark"] select option {
+    background: #1E1E22;
+    color: #F5F5F7;
+}
+html[data-theme="dark"] code,
+html[data-theme="dark"] pre {
+    background: #141417;
+    color: #E5E5EA;
+    border-color: rgba(255, 255, 255, 0.10);
+}
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-columns,
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-records td.w2ui-grid-data-spacer,
+html[data-theme="dark"] .w2ui-grid .w2ui-col-number,
+html[data-theme="dark"] .w2ui-grid .w2ui-col-select,
+html[data-theme="dark"] .w2ui-grid .w2ui-grid-searches {
+    background: #1E1E22 !important;
+    color: #C7C7CC !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="dark"] .w2ui-popup,
+html[data-theme="dark"] .w2ui-popup .w2ui-box1,
+html[data-theme="dark"] .w2ui-popup .w2ui-popup-body,
+html[data-theme="dark"] .w2ui-popup .w2ui-msg-body,
+html[data-theme="dark"] .w2ui-popup .w2ui-form {
+    background: #1E1E22 !important;
+    color: #F5F5F7 !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .w2ui-popup .w2ui-msg-title,
+html[data-theme="dark"] .w2ui-popup .w2ui-msg-buttons {
+    background: #18181C !important;
+    color: #F5F5F7 !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] .w2ui-popup .w2ui-btn {
+    background: #2C2C32 !important;
+    color: #F5F5F7 !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-theme="dark"] .w2ui-popup .w2ui-btn:hover {
+    background: #3A3A44 !important;
+}
+html[data-theme="dark"] ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: #161619;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: #3A3A44;
+    border-radius: 6px;
+    border: 2px solid #161619;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: #4E4E5A;
+}
+
 /* ==========================================================================
    Apple Light Pink Mode (iMac Rose / Blush Sonoma Aesthetic)
    Activated via <html data-theme="pink">

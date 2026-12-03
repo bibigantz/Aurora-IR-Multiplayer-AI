@@ -159,9 +159,10 @@
         var btn = document.getElementById('btn-owner-badge');
         var label = document.getElementById('owner-badge-text');
         var owner = window.getCaseOwner();
+        var _btnL = typeof getStudioButtonLabel === 'function' ? getStudioButtonLabel : function (_k, fb) { return fb; };
         if (btn && label) {
             if (!owner) {
-                label.textContent = 'Set Owner';
+                label.textContent = _btnL('set_owner', 'Set Owner');
                 btn.className = 'hig-btn';
                 btn.title = 'Assign a Case Owner & Admin PIN for this case';
             } else if (_ownerSessionUnlocked) {
@@ -169,7 +170,7 @@
                 btn.className = 'hig-btn hig-btn-tinted';
                 btn.title = 'Case Owner Unlocked (' + owner.name + ') — Click to manage users or lock Admin Mode';
             } else {
-                label.textContent = 'Locked';
+                label.textContent = _btnL('owner_locked', 'Locked');
                 btn.className = 'hig-btn';
                 btn.title = 'Case Owner: ' + owner.name + ' (Admin Mode Locked) — Click to unlock with Owner PIN';
             }
@@ -334,7 +335,9 @@
         };
         case_data.case_owner = master_case_data.case_owner;
         _ownerSessionUnlocked = true;
+        if (typeof master_direct_edit !== 'undefined') master_direct_edit = true;
         window.updateOwnerChromeBadge();
+        if (typeof loadActiveWorkspaceIntoGrids === 'function') loadActiveWorkspaceIntoGrids();
         if (typeof updateMultiplayerChrome === 'function') updateMultiplayerChrome();
         if (typeof scheduleCrashRecoverySave === 'function') scheduleCrashRecoverySave();
         renderOwnerRbacModalBody();
@@ -455,13 +458,17 @@
             return;
         }
         _ownerSessionUnlocked = true;
+        // Grant Admin full direct editing on Master (add, edit, delete, visualize, images, AI extract)
+        if (typeof master_direct_edit !== 'undefined') {
+            master_direct_edit = true;
+        }
         var cb = _pendingOwnerCallback;
         _pendingOwnerCallback = null;
         window.closeOwnerUnlockModal();
         window.updateOwnerChromeBadge();
-        if (typeof updateMultiplayerChrome === 'function') updateMultiplayerChrome();
         if (typeof loadActiveWorkspaceIntoGrids === 'function') loadActiveWorkspaceIntoGrids();
-        showAuroraToast('Admin Mode unlocked for Case Owner ' + owner.name);
+        if (typeof updateMultiplayerChrome === 'function') updateMultiplayerChrome();
+        showAuroraToast('Admin Mode unlocked for Case Owner ' + owner.name + ' — Full Master Edit Enabled');
         if (typeof cb === 'function') {
             try { cb(); } catch (_) {}
         }
@@ -553,9 +560,14 @@
     window.selectCaseOwnerFromChooser = function () {
         window.closeChooseUserModal();
         if (window.isOwnerSessionActive()) {
+            if (typeof master_direct_edit !== 'undefined') master_direct_edit = true;
             if (typeof switchWorkspaceTab === 'function') switchWorkspaceTab('master');
             return;
         }
         window.openOwnerUnlockModal('sign in as Case Owner', window.getCaseOwner());
+        _pendingOwnerCallback = function () {
+            if (typeof master_direct_edit !== 'undefined') master_direct_edit = true;
+            if (typeof switchWorkspaceTab === 'function') switchWorkspaceTab('master');
+        };
     };
 })();

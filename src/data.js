@@ -76,7 +76,12 @@ function getActiveAnalystProfile() {
 function isCurrentWorkspaceEditable() {
     if (active_workspace_id === 'master') {
         var ownerAllowed = typeof isOwnerSessionActive === 'function' ? isOwnerSessionActive() : true;
-        return !!master_direct_edit && ownerAllowed;
+        // Admin / Case Owner ALWAYS has full edit, add, delete & visualize control on Master
+        if (ownerAllowed) {
+            master_direct_edit = true;
+            return true;
+        }
+        return false;
     }
     if (typeof isActiveWorkspaceViewerOnly === 'function' && isActiveWorkspaceViewerOnly()) {
         return false;
@@ -147,7 +152,7 @@ function syncAllChanges() {
         }
 
         if (active_workspace_id === 'master') {
-            if (master_direct_edit) {
+            if (isCurrentWorkspaceEditable()) {
                 var masterAuthor = { id: 'master', name: 'Master Direct', callsign: 'LEAD', color: '#007AFF' };
                 for (var m = 0; m < GRID_TO_COLLECTION.length; m++) {
                     var colName = GRID_TO_COLLECTION[m].col;
@@ -536,10 +541,10 @@ function saveSODFile(forceSaveAs) {
         const { remote } = require('electron');
         const { dialog } = remote;
         var selected = dialog.showSaveDialog({
-            title: 'Save Aurora Case File',
-            defaultPath: (master_case_data.case_id || 'Aurora_Case') + '.fox',
+            title: 'Save SOC Incident Response (SIR) Case File',
+            defaultPath: (master_case_data.case_id || 'SIR_Case') + '.fox',
             filters: [
-                { name: 'Aurora Case (.fox / .aur)', extensions: ['fox', 'aur'] },
+                { name: 'SOC Incident Response (SIR) Case (.fox / .aur)', extensions: ['fox', 'aur'] },
                 { name: 'SQLite WAL Case (.sqlite)', extensions: ['sqlite'] }
             ]
         });
@@ -593,9 +598,9 @@ function openSODFile() {
     const { remote } = require('electron');
     const { dialog } = remote;
     var selected = dialog.showOpenDialog({
-        title: 'Open Aurora Case File',
+        title: 'Open SOC Incident Response (SIR) Case File',
         filters: [
-            { name: 'Aurora Case Files (.fox, .aur, .sqlite, .json)', extensions: ['fox', 'aur', 'sqlite', 'db', 'json'] },
+            { name: 'SOC Incident Response (SIR) Case Files (.fox, .aur, .sqlite, .json)', extensions: ['fox', 'aur', 'sqlite', 'db', 'json'] },
             { name: 'All Files', extensions: ['*'] }
         ]
     });

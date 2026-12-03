@@ -46,7 +46,7 @@
         btn_paste_payload: {
             title: 'Paste Payload (AI Auto-Extractor)',
             tag: '⇧⌘V',
-            desc: 'Parses raw EVTX XML, Sysmon logs, PowerShell scripts, EDR trees, or IOC dumps into structured Aurora tables.',
+            desc: 'Parses raw EVTX XML, Sysmon logs, PowerShell scripts, EDR trees, or IOC dumps into structured SIR tables.',
             example: '<Event><System><EventID>1</EventID>...</Event>',
             why: 'Eliminates manual copy-paste errors while keeping an analyst-in-the-loop staging preview.'
         },
@@ -60,7 +60,7 @@
         btn_ai_settings: {
             title: 'Local / Private LLM Connection Settings',
             tag: 'Air-Gap Ready',
-            desc: 'Connects Aurora to Ollama, LM Studio, Open WebUI, or vLLM using any OpenAI-compatible API.',
+            desc: 'Connects SIR to Ollama, LM Studio, Open WebUI, or vLLM using any OpenAI-compatible API.',
             example: 'http://localhost:11434/v1 • llama3.1:8b',
             why: 'Keeps sensitive breach artifacts 100% on-premises without sending telemetry to public clouds.'
         },
@@ -325,7 +325,7 @@
         btn_paste_payload: {
             title: 'הדבקת ממצא לחילוץ אוטומטי (AI Extract)',
             tag: 'Ctrl+Shift+V',
-            desc: 'מפענח לוגים גולמיים של EVTX/Sysmon, פקודות PowerShell, התראות EDR ורשימות IOC ישירות לטבלאות Aurora.',
+            desc: 'מפענח לוגים גולמיים של EVTX/Sysmon, פקודות PowerShell, התראות EDR ורשימות IOC ישירות לטבלאות SIR.',
             example: '<Event><System><EventID>1</EventID>...</Event>',
             why: 'חוסך העתקה ידנית ומונע שגיאות אנוש תוך שמירה על בקרת אנליסט מלאה לפני השמירה.'
         },
@@ -339,7 +339,7 @@
         btn_ai_settings: {
             title: 'הגדרות חיבור למודל שפה (LLM)',
             tag: 'Air-Gap / Local',
-            desc: 'חיבור Aurora לשרת מקומי או פרטי התואם לתקן OpenAI כגון Ollama, LM Studio, Open WebUI, vLLM או Gemini.',
+            desc: 'חיבור SIR לשרת מקומי או פרטי התואם לתקן OpenAI כגון Ollama, LM Studio, Open WebUI, vLLM או Gemini.',
             example: 'http://localhost:11434/v1 • llama3.1:8b',
             why: 'מאפשר להשאיר מידע חקירתי רגיש בתוך הרשת הפנימית של הארגון.'
         },

@@ -709,21 +709,3 @@ var config = {
         records: []
     }
 };
-
-about_content = [
-    '<div id="aboutcontent" style="padding: 22px 26px; font-family: var(--font-sans); color: var(--text-primary); line-height: 1.55;">',
-    '  <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">',
-    '    <div class="topbar-brand-mark" style="width:36px;height:36px;border-radius:9px;font-size:16px;">A</div>',
-    '    <div>',
-    '      <div style="font-size:17px;font-weight:700;">Aurora Incident Response <span class="hig-pill hig-pill-blue">v2.0</span></div>',
-    '      <div style="font-size:12px;color:var(--text-secondary);">Conflict-Free DFIR Case Management • Local LLM Extraction • Apple HIG UI</div>',
-    '    </div>',
-    '  </div>',
-    '  <p style="font-size:13px;color:var(--text-secondary);">Originally created by Mathias Fuchs (<a onclick="browser_open(\'https://cyberfox.blog\')" href="#">cyberfox.blog</a>) &amp; InfoGuard AG under the Apache 2.0 License.</p>',
-    '  <p style="font-size:13px;color:var(--text-secondary);">Upgraded with non-locking WAL / per-analyst workspace shards, side-by-side IOC conflict resolution, air-gapped OpenAI/Ollama/Gemini payload extraction, contextual DFIR hover hints, and an offline Hebrew/English Incident Response Playbook.</p>',
-    '  <div style="margin-top:16px;display:flex;align-items:center;gap:14px;">',
-    '    <img src="img/logo.png" style="height:28px;">',
-    '    <img src="img/ig.png" style="height:26px;">',
-    '  </div>',
-    '</div>'
-].join('\n');

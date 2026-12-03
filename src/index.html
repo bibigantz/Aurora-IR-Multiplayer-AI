@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Aurora Incident Response</title>
+    <title>SOC Incident Response (SIR)</title>
+    <link rel="icon" type="image/png" href="icon/aurora.png">
     <script>try { var _t = localStorage.getItem('aurora_theme'); if (_t === 'dark' || _t === 'pink' || _t === 'green') document.documentElement.setAttribute('data-theme', _t); } catch (_) {}</script>
 
     <!-- Local Offline Libraries (Zero External CDN Dependencies) -->
@@ -55,7 +56,7 @@
             </button>
 
             <button id="btn-file-menu" class="case-title-trigger" data-tooltip-key="btn_file_menu" onclick="toggleTopPopover('aurora-file-menu', event)">
-                <span class="topbar-brand-mark">A</span>
+                <img src="icon/aurora.png" alt="SIR" class="topbar-brand-shield" style="width:22px;height:22px;object-fit:contain;flex-shrink:0;">
                 <span id="case-pill-label" class="case-title-text">INC-2026-001</span>
                 <i class="fa fa-chevron-down case-title-caret"></i>
             </button>
@@ -91,7 +92,7 @@
 
             <button id="btn-merge-work" class="hig-btn" style="display:none;" data-tooltip-key="btn_merge_work" onclick="openMergeReviewModal()">
                 <i class="fa fa-code-branch"></i>
-                <span>Merge</span>
+                <span class="btn-label-text">Merge</span>
                 <span id="merge-count-badge" class="hig-badge-counter" style="display:none;">0</span>
             </button>
 
@@ -132,29 +133,29 @@
         </div>
         <div class="hig-menu-divider"></div>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openNewCaseModal();">
-            <span>New Case / IR Playbook…</span><span class="hig-kbd">Ctrl+N</span>
+            <span data-btn-key="menu_new_case">New Case / IR Playbook…</span><span class="hig-kbd">Ctrl+N</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openSOD();">
-            <span>Open Case…</span><span class="hig-kbd">Ctrl+O</span>
+            <span data-btn-key="menu_open_case">Open Case…</span><span class="hig-kbd">Ctrl+O</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); saveSOD(false);">
-            <span>Save</span><span class="hig-kbd">Ctrl+S</span>
+            <span data-btn-key="menu_save">Save</span><span class="hig-kbd">Ctrl+S</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); saveSOD(true);">
-            <span>Save As…</span><span></span>
+            <span data-btn-key="menu_save_as">Save As…</span><span></span>
         </button>
         <div class="hig-menu-divider"></div>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openSitRepModal();">
-            <span>Generate SitRep Briefing…</span><span></span>
+            <span data-btn-key="menu_sitrep">Generate SitRep Briefing…</span><span></span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openBlocklistModal();">
-            <span>Export Blocklists (FW / EDR / AD)…</span><span></span>
+            <span data-btn-key="menu_blocklists">Export Blocklists (FW / EDR / AD)…</span><span></span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openCasePopup();">
-            <span>Case Details, MISP &amp; VT…</span><span></span>
+            <span data-btn-key="menu_case_details">Case Details, MISP &amp; VT…</span><span></span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); handleGlobalShortcutCommand('wal_sync');">
-            <span>Reload from Disk</span><span class="hig-kbd">Ctrl+R</span>
+            <span data-btn-key="menu_reload">Reload from Disk</span><span class="hig-kbd">Ctrl+R</span>
         </button>
     </div>
 
@@ -162,17 +163,17 @@
     <div id="aurora-prefs-menu" class="hig-dropdown-menu prefs-popover">
         <div class="popover-section-title">Customization &amp; AI</div>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openOwnerRbacModal();">
-            <span><i class="fa fa-crown" style="width:18px;color:#FF9500;"></i> Case Owner &amp; User Privileges…</span>
+            <span><i class="fa fa-crown" style="width:18px;color:#FF9500;"></i> <span data-btn-key="menu_owner_rbac">Case Owner &amp; User Privileges…</span></span>
             <span id="prefs-owner-pill" class="hig-pill hig-pill-neutral">Unassigned</span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); selectModule('studio_settings');">
-            <span><i class="fa fa-palette" style="width:18px;opacity:0.75;"></i> Customize Tabs, Playbooks &amp; Lists…</span>
+            <span><i class="fa fa-palette" style="width:18px;opacity:0.75;"></i> <span data-btn-key="menu_customize">Customize Tabs, Buttons &amp; Lists…</span></span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openAISettingsModal();">
-            <span><i class="fa fa-microchip" style="width:18px;opacity:0.75;"></i> LLM Connection Settings…</span>
+            <span><i class="fa fa-microchip" style="width:18px;opacity:0.75;"></i> <span data-btn-key="menu_llm_settings">LLM Connection Settings…</span></span>
         </button>
         <button class="hig-menu-item" onclick="closeAllPopovers(); openCasePopup();">
-            <span><i class="fa fa-shield-alt" style="width:18px;opacity:0.75;"></i> MISP &amp; VirusTotal Keys…</span>
+            <span><i class="fa fa-shield-alt" style="width:18px;opacity:0.75;"></i> <span data-btn-key="menu_misp_vt">MISP &amp; VirusTotal Keys…</span></span>
         </button>
 
         <div class="hig-menu-divider"></div>
@@ -214,11 +215,6 @@
                 <button type="button" id="pref-lang-en" class="hig-seg-btn" style="height:22px;padding:0 8px;font-size:11px;" onclick="setHelpLanguage('en'); syncPrefsPopoverUI();">EN</button>
             </div>
         </div>
-
-        <div class="hig-menu-divider"></div>
-        <button class="hig-menu-item" onclick="closeAllPopovers(); openAboutPopup();">
-            <span><i class="fa fa-info-circle" style="width:18px;opacity:0.75;"></i> About Aurora IR</span>
-        </button>
     </div>
 
     <!-- Global Search Spotlight Results -->
@@ -629,21 +625,6 @@
     </div>
 </div>
 
-<!-- Modal 11: About Aurora IR -->
-<div id="modal-about-aurora" class="hig-backdrop" onclick="if(event.target===this) closeAboutModal()">
-    <div class="hig-modal">
-        <div class="hig-modal-header">
-            <h3 class="hig-modal-title">About Aurora Incident Response</h3>
-            <button type="button" class="hig-btn hig-btn-icon hig-btn-subtle" onclick="closeAboutModal()">✕</button>
-        </div>
-        <div id="about-modal-body" class="hig-modal-body" style="padding:8px 6px;"></div>
-        <div class="hig-modal-footer">
-            <span></span>
-            <button type="button" class="hig-btn hig-btn-primary" onclick="closeAboutModal()">Close</button>
-        </div>
-    </div>
-</div>
-
 <!-- Modal 12: Row Evidence Images & Screenshots -->
 <div id="modal-row-attachments" class="hig-backdrop" onclick="if(event.target===this) closeRowAttachmentsModal()">
     <div class="hig-modal wide">
@@ -784,6 +765,7 @@
         $().w2form(config.case_form);
 
         registerComponents();
+        if (typeof applyCustomButtonLabels === 'function') applyCustomButtonLabels();
         if (typeof initAISubsystem === 'function') initAISubsystem();
         if (typeof initInfoTooltips === 'function') initInfoTooltips();
 

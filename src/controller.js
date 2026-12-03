@@ -708,7 +708,6 @@ function handleGlobalShortcutCommand(cmd) {
         case 'toggle_sidebar': toggleSidebar(); break;
         case 'toggle_hints': if (typeof toggleHintsEnabled === 'function') toggleHintsEnabled(); break;
         case 'open_help': selectModule('help_guide'); break;
-        case 'about': openAboutPopup(); break;
         case 'global_search':
             var s = document.getElementById('global-search-input');
             if (s) { s.focus(); s.select(); }

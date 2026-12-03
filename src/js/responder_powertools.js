@@ -153,6 +153,7 @@
             }).join('')
             : '<div style="padding:18px;text-align:center;color:var(--text-tertiary);font-size:12.5px;">Timeline is empty. Paste logs via <strong>AI Extract</strong> or add your first event.</div>';
 
+        var _btnL = typeof getStudioButtonLabel === 'function' ? getStudioButtonLabel : function (_k, fb) { return fb; };
         var html = '<div class="help-page-wrap" style="max-width:1160px;">' +
             /* Hero Case Bar */
             '<div class="help-hero" style="padding:18px 22px;margin-bottom:16px;">' +
@@ -166,31 +167,31 @@
             '    <p style="margin:0;color:var(--text-secondary);font-size:12.5px;max-width:650px;">' + esc(master_case_data.summary || 'Click Case ID or Load Playbook to set engagement scope, generate 1-click SitRep updates, or export containment blocklists.') + '</p>' +
             '  </div>' +
             '  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">' +
-            '    <button type="button" class="hig-btn" onclick="openNewCaseModal()"><i class="fa fa-clipboard-list"></i> Load Playbook / New Case</button>' +
-            '    <button type="button" class="hig-btn" onclick="openBlocklistModal()"><i class="fa fa-ban" style="color:var(--accent-red);"></i> Blocklists (FW / EDR)</button>' +
-            '    <button type="button" class="hig-btn hig-btn-primary" onclick="openSitRepModal()"><i class="fa fa-file-alt"></i> Generate SitRep</button>' +
+            '    <button type="button" class="hig-btn" onclick="openNewCaseModal()"><i class="fa fa-clipboard-list"></i> ' + esc(_btnL('ov_new_case', 'Load Playbook / New Case')) + '</button>' +
+            '    <button type="button" class="hig-btn" onclick="openBlocklistModal()"><i class="fa fa-ban" style="color:var(--accent-red);"></i> ' + esc(_btnL('ov_blocklists', 'Blocklists (FW / EDR)')) + '</button>' +
+            '    <button type="button" class="hig-btn hig-btn-primary" onclick="openSitRepModal()"><i class="fa fa-file-alt"></i> ' + esc(_btnL('ov_sitrep', 'Generate SitRep')) + '</button>' +
             '  </div>' +
             '</div>' +
 
             /* 5 Clickable KPI Cards */
             '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px;">' +
-            '  <div class="stat-card" style="background:#fff;cursor:pointer;" onclick="selectModule(\'timeline\')">' +
+            '  <div class="stat-card" style="background:var(--bg-elevated);cursor:pointer;" onclick="selectModule(\'timeline\')">' +
             '    <div class="stat-card-value" style="color:var(--accent-blue);">' + tl.length + '</div>' +
             '    <div class="stat-card-label">Timeline Events</div>' +
             '  </div>' +
-            '  <div class="stat-card" style="background:#fff;cursor:pointer;" onclick="selectModule(\'investigated_systems\')">' +
+            '  <div class="stat-card" style="background:var(--bg-elevated);cursor:pointer;" onclick="selectModule(\'investigated_systems\')">' +
             '    <div class="stat-card-value" style="color:' + (infectedHosts.length > 0 ? 'var(--accent-red-text)' : 'var(--text-primary)') + ';">' + infectedHosts.length + ' <span style="font-size:13px;font-weight:500;color:var(--text-tertiary);">/ ' + Math.max(invSys.length, sysInv.length) + '</span></div>' +
             '    <div class="stat-card-label">Compromised Hosts</div>' +
             '  </div>' +
-            '  <div class="stat-card" style="background:#fff;cursor:pointer;" onclick="selectModule(\'accounts\')">' +
+            '  <div class="stat-card" style="background:var(--bg-elevated);cursor:pointer;" onclick="selectModule(\'accounts\')">' +
             '    <div class="stat-card-value" style="color:' + (acc.length > 0 ? 'var(--accent-amber-text)' : 'var(--text-primary)') + ';">' + acc.length + '</div>' +
             '    <div class="stat-card-label">Compromised Accounts</div>' +
             '  </div>' +
-            '  <div class="stat-card" style="background:#fff;cursor:pointer;" onclick="selectModule(\'malware\')">' +
+            '  <div class="stat-card" style="background:var(--bg-elevated);cursor:pointer;" onclick="selectModule(\'malware\')">' +
             '    <div class="stat-card-value">' + (mal.length + net.length) + '</div>' +
             '    <div class="stat-card-label">Malware &amp; Network IOCs</div>' +
             '  </div>' +
-            '  <div class="stat-card" style="background:#fff;cursor:pointer;" onclick="selectModule(\'actions\')">' +
+            '  <div class="stat-card" style="background:var(--bg-elevated);cursor:pointer;" onclick="selectModule(\'actions\')">' +
             '    <div class="stat-card-value" style="color:var(--accent-green-text);">' + openTasks.length + ' <span style="font-size:12px;color:var(--text-tertiary);">open (' + pctDone + '%)</span></div>' +
             '    <div class="stat-card-label">IR Action Items</div>' +
             '  </div>' +
@@ -417,7 +418,7 @@
             var remote = require('electron').remote;
             var selected = remote.dialog.showSaveDialog({
                 title: 'Export Executive SitRep HTML',
-                defaultPath: (master_case_data.case_id || 'Case') + '_SitRep.html',
+                defaultPath: 'SIR_' + (master_case_data.case_id || 'Case') + '_SitRep.html',
                 filters: [{ name: 'HTML Report', extensions: ['html'] }]
             });
             var target = normalizeDialogPath(selected);
@@ -517,7 +518,7 @@
             var remote = require('electron').remote;
             var selected = remote.dialog.showSaveDialog({
                 title: 'Save Containment Blocklist (.txt)',
-                defaultPath: (master_case_data.case_id || 'Case') + '_' + _blocklistMode + '.txt',
+                defaultPath: 'SIR_' + (master_case_data.case_id || 'Case') + '_' + _blocklistMode + '.txt',
                 filters: [{ name: 'Text Blocklist', extensions: ['txt'] }]
             });
             var target = normalizeDialogPath(selected);
@@ -595,14 +596,15 @@
             return '<input id="' + f.id + '" class="hig-input ' + (f.mono ? 'mono' : '') + '" style="height:28px;font-size:12px;' + style + '" placeholder="' + esc(f.placeholder) + '" onkeydown="if(event.key===\'Enter\') submitQuickAddRow()">';
         }).join('');
 
+        var _btnL = typeof getStudioButtonLabel === 'function' ? getStudioButtonLabel : function (_k, fb) { return fb; };
         bar.innerHTML =
-            '<span style="font-size:11px;font-weight:700;color:var(--accent-blue);white-space:nowrap;">⚡ Quick Add</span>' +
+            '<span style="font-size:11px;font-weight:700;color:var(--accent-blue);white-space:nowrap;">' + esc(_btnL('qa_label', '⚡ Quick Add')) + '</span>' +
             inputsHtml +
             '<span id="qa-pending-imgs-chip" style="display:none;align-items:center;"></span>' +
             '<button type="button" class="hig-btn" style="height:28px;padding:0 8px;font-size:12px;" title="Attach or paste image (Ctrl+V in summary) for this new row" onclick="pickImageForQuickAdd()"><i class="fa fa-camera"></i></button>' +
             '<input id="qa-att-file-input" type="file" accept="image/*" multiple style="display:none;" onchange="handleQuickAddFileInput(this.files)">' +
-            '<button type="button" class="hig-btn hig-btn-primary" style="height:28px;padding:0 10px;font-size:12px;" onclick="submitQuickAddRow()">+ Add</button>' +
-            '<button type="button" class="hig-btn" style="height:28px;padding:0 9px;font-size:11.5px;" title="Paste multi-row table from Excel, Splunk, Sentinel, or QRadar" onclick="openClipboardTablePasteModal()"><i class="fa fa-paste"></i> Paste Rows</button>';
+            '<button type="button" class="hig-btn hig-btn-primary" style="height:28px;padding:0 10px;font-size:12px;" onclick="submitQuickAddRow()">' + esc(_btnL('qa_add', '+ Add')) + '</button>' +
+            '<button type="button" class="hig-btn" style="height:28px;padding:0 9px;font-size:11.5px;" title="Paste multi-row table from Excel, Splunk, Sentinel, or QRadar" onclick="openClipboardTablePasteModal()"><i class="fa fa-paste"></i> ' + esc(_btnL('qa_paste', 'Paste Rows')) + '</button>';
         bar.style.display = 'flex';
         if (typeof renderQuickAddImagePreviewChip === 'function') renderQuickAddImagePreviewChip();
     };

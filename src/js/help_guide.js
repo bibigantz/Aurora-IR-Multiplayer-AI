@@ -45,7 +45,7 @@
             { module: 'Compromised Accounts', field: 'Account, Domain, SID & Privileges', example: 'CORP\\adm_jchen • S-1-5-21-...-512', desc: 'Tracks compromised identities, immutable Windows SIDs, and privilege blast radius (Standard User vs Domain Admin).' },
             { module: 'Network Indicators', field: 'IP, Domain, Port & Context', example: '198.51.100.42:8443 (C2 Beacon)', desc: 'C2 infrastructure, phishing domains, and egress flows for firewall blocking and threat intel sharing.' },
             { module: 'Exfiltration', field: 'Staging System & Exfiltrated To', example: 'FILE-SRV-02 -> drop.cloud-sync.io', desc: 'Documents internal archive staging hosts, archive filenames/byte sizes, and external exfiltration endpoints.' },
-            { module: 'Systems', field: 'Hostname, IP, Role & OS', example: 'DC01-PROD • 10.20.1.10 • Server', desc: 'Master asset inventory feeding autocomplete dropdowns and device icons across all Aurora tabs.' },
+            { module: 'Systems', field: 'Hostname, IP, Role & OS', example: 'DC01-PROD • 10.20.1.10 • Server', desc: 'Master asset inventory feeding autocomplete dropdowns and device icons across all SIR tabs.' },
             { module: 'Action Items', field: 'Category, Task, Status & Assignee', example: 'Analysis • Pull MFT from DC01 • In Progress', desc: 'Tracks IR team deliverables, containment requests, and forensic workstream ownership.' },
             { module: 'All Modules', field: 'record_id, created_by, sync_status', example: '019377a4-... • DANA • draft/merged', desc: 'Multiplayer v8 metadata: time-ordered UUIDv7, Analyst Name & Color Badge, ISO-8601 UTC update timestamp, and staging state.' }
         ]
@@ -116,7 +116,7 @@
             '      <span class="hig-pill hig-pill-blue" style="margin-left:6px;">תיעוד מובנה 100% אופליין</span>' +
             '      <span class="hig-pill hig-pill-green">מותאם לרשתות סגורות (Air-Gap)</span>' +
             '    </div>' +
-            '    <h2 style="margin:0 0 6px;font-size:22px;letter-spacing:-0.01em;">Aurora Incident Response — מדריך למשתמש ופק"ל תגובה לאירועי סייבר</h2>' +
+            '    <h2 style="margin:0 0 6px;font-size:22px;letter-spacing:-0.01em;">SOC Incident Response (SIR) — מדריך למשתמש ופק"ל תגובה לאירועי סייבר</h2>' +
             '    <p style="margin:0;color:var(--text-secondary);max-width:680px;">מדריך מלא לעבודת צוות אנליסטים במקביל ללא נעילת קבצים, חילוץ אוטומטי של ממצאים פורנזיים באמצעות מודל שפה מקומי (LLM), מילון שדות DFIR וקיצורי מקלדת.</p>' +
             '  </div>' +
             '  <div style="display:flex;flex-direction:column;align-items:flex-end;">' +
@@ -148,7 +148,7 @@
             html += '<div class="help-doc-card">' +
                 '<div style="margin-bottom:8px;"><span class="hig-pill hig-pill-blue">1 • עבודת צוות במקביל (Multiplayer)</span></div>' +
                 '<h3>לשוניות אנליסטים אישיות וסנכרון WAL ללא נעילות</h3>' +
-                '<p>מערכת Aurora מבטלת את נעילת הקובץ הבודד ומאפשרת למספר חוקרי DFIR לעבוד בו-זמנית על כונן רשת משותף באמצעות קובצי רסיסים אישיים (<code>case_data/analysts/&lt;analyst_id&gt;.json</code>) ומצב SQLite WAL (<code>PRAGMA journal_mode=WAL; busy_timeout=5000;</code>).</p>' +
+                '<p>מערכת SOC Incident Response (SIR) מבטלת את נעילת הקובץ הבודד ומאפשרת למספר חוקרי DFIR לעבוד בו-זמנית על כונן רשת משותף באמצעות קובצי רסיסים אישיים (<code>case_data/analysts/&lt;analyst_id&gt;.json</code>) ומצב SQLite WAL (<code>PRAGMA journal_mode=WAL; busy_timeout=5000;</code>).</p>' +
                 '<ol style="margin:8px 0 0;color:var(--text-secondary);line-height:1.7;">' +
                 '  <li><strong>יצירת פרופיל אנליסט:</strong> לחצו על <strong>+ Add Analyst</strong> בסרגל העבודה העליון, הזינו שם וכינוי קצר (למשל <code>DANA</code>) ובחרו צבע זיהוי אישי.</li>' +
                 '  <li><strong>עבודה חופשית בטיוטה מבודדת:</strong> בתוך הלשונית האישית שלכם (למשל <code>[Analyst: Dana]</code>) ניתן להוסיף, לערוך ולייבא ממצאים בחופשיות מבלי לנעול או לזהם את התיק הראשי. רשומות ה-Master מוצגות לקריאה וייחוס, והשינויים שלכם מסומנים כתגית <span class="hig-pill hig-pill-amber">Draft</span>.</li>' +
@@ -161,7 +161,7 @@
             html += '<div class="help-doc-card">' +
                 '<div style="margin-bottom:8px;"><span class="hig-pill hig-pill-purple">2 • חילוץ ממצאים באמצעות AI מקומי</span></div>' +
                 '<h3>הדבקת לוגים גולמיים (Paste Payload) וניתוב אוטומטי לטבלאות</h3>' +
-                '<p>המערכת מנתחת טקסט פורנזי גולמי וממיינת אותו אוטומטית ל-5 טבלאות היעד של Aurora ללא שליחת מידע רגיש לענן חיצוני.</p>' +
+                '<p>המערכת מנתחת טקסט פורנזי גולמי וממיינת אותו אוטומטית ל-5 טבלאות היעד של SIR ללא שליחת מידע רגיש לענן חיצוני.</p>' +
                 '<ul style="margin:8px 0 0;color:var(--text-secondary);line-height:1.7;">' +
                 '  <li><strong>פורמטים נתמכים:</strong> אירועי Windows EVTX / Sysmon XML (כגון מזהים 1, 3, 11, 22, 4624, 4688, 7045), פקודות PowerShell מקודדות, עצי תהליכים מ-EDR, התראות SIEM, כותרות דוא"ל (Email Headers), לוגי Firewall ורשימות IOC מנוטרלות (<code>[.]</code> / <code>hxxps</code>).</li>' +
                 '  <li><strong>הגדרת חיבור למודל (AI Settings):</strong> לחצו על <strong>AI Settings</strong> בסרגל העליון ובחרו תבנית מוכנה עבור <strong>Ollama</strong> (<code>http://localhost:11434/v1</code>), <strong>LM Studio</strong>, <strong>Open WebUI</strong>, <strong>vLLM</strong> או <strong>Gemini API</strong>, ולחצו על <strong>Test Connection</strong> לבדיקת זמינות וזמן תגובה. גם ללא שרת פעיל ניתן ללחוץ על <strong>Instant Offline Parse</strong> לפענוח היוריסטי מיידי!</li>' +
@@ -191,13 +191,13 @@
             html += '<div class="help-doc-card full">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;">' +
                 '  <div>' +
-                '    <span class="hig-pill hig-pill-amber" style="margin-bottom:6px;">3 • מילון מונחי DFIR וסכמת השדות של Aurora</span>' +
+                '    <span class="hig-pill hig-pill-amber" style="margin-bottom:6px;">3 • מילון מונחי DFIR וסכמת השדות של SIR</span>' +
                 '    <h3 style="margin:4px 0 0;">פירוש כלל הלשוניות, העמודות והשדות הפורנזיים במערכת</h3>' +
                 '  </div>' +
                 '  <input class="hig-input" style="width:270px;" placeholder="סינון מונחים או שדות…" value="' + esc(_glossaryQuery) + '" oninput="filterHelpGlossary(this.value)">' +
                 '</div>' +
                 '<table class="glossary-table">' +
-                '  <thead><tr><th style="width:190px;">לשונית ב-Aurora</th><th style="width:210px;">שם השדה</th><th style="width:230px;">דוגמה</th><th>מטרה ומשמעות בחקירת DFIR</th></tr></thead>' +
+                '  <thead><tr><th style="width:190px;">לשונית ב-SIR</th><th style="width:210px;">שם השדה</th><th style="width:230px;">דוגמה</th><th>מטרה ומשמעות בחקירת DFIR</th></tr></thead>' +
                 '  <tbody id="help-glossary-tbody">' + buildGlossaryRowsHtml() + '</tbody>' +
                 '</table>' +
                 '</div>';
@@ -215,7 +215,7 @@
             '      <span class="hig-pill hig-pill-blue" style="margin-right:6px;">100% Offline Documentation</span>' +
             '      <span class="hig-pill hig-pill-green">Air-Gap Ready</span>' +
             '    </div>' +
-            '    <h2 style="margin:0 0 6px;font-size:22px;letter-spacing:-0.02em;">Aurora Incident Response — Field Guide &amp; Playbook</h2>' +
+            '    <h2 style="margin:0 0 6px;font-size:22px;letter-spacing:-0.02em;">SOC Incident Response (SIR) — Field Guide &amp; Playbook</h2>' +
             '    <p style="margin:0;color:var(--text-secondary);max-width:650px;">Reference documentation for conflict-free multi-analyst workspaces, local LLM artifact ingestion, DFIR schema conventions, and keyboard accelerators.</p>' +
             '  </div>' +
             '  <div style="display:flex;flex-direction:column;align-items:flex-end;">' +
@@ -247,7 +247,7 @@
             html += '<div class="help-doc-card">' +
                 '<div style="margin-bottom:8px;"><span class="hig-pill hig-pill-blue">1 • Multiplayer Workflow</span></div>' +
                 '<h3>Conflict-Free Analyst Tabs &amp; WAL Sync</h3>' +
-                '<p>Aurora replaces legacy single-file locks with per-analyst non-locking delta shards (<code>case_data/analysts/&lt;analyst_id&gt;.json</code>) and SQLite WAL mode (<code>PRAGMA journal_mode=WAL; busy_timeout=5000;</code>).</p>' +
+                '<p>SOC Incident Response (SIR) replaces legacy single-file locks with per-analyst non-locking delta shards (<code>case_data/analysts/&lt;analyst_id&gt;.json</code>) and SQLite WAL mode (<code>PRAGMA journal_mode=WAL; busy_timeout=5000;</code>).</p>' +
                 '<ol style="padding-left:18px;margin:8px 0 0;color:var(--text-secondary);line-height:1.65;">' +
                 '  <li><strong>Create Your Profile:</strong> Click <strong>+ Add Analyst</strong> in the workspace bar, enter your name/callsign (e.g., <code>DANA</code>), and pick a badge color.</li>' +
                 '  <li><strong>Stage Without Locking:</strong> Work freely in <code>[Analyst: Dana]</code>. Master Case records remain visible for reference while your additions and edits stay isolated as <span class="hig-pill hig-pill-amber">Draft</span>.</li>' +
@@ -290,13 +290,13 @@
             html += '<div class="help-doc-card full">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;">' +
                 '  <div>' +
-                '    <span class="hig-pill hig-pill-amber" style="margin-bottom:6px;">3 • DFIR Field Glossary &amp; Aurora Schema</span>' +
-                '    <h3 style="margin:4px 0 0;">Aurora Native Tables &amp; Forensic Field Definitions</h3>' +
+                '    <span class="hig-pill hig-pill-amber" style="margin-bottom:6px;">3 • DFIR Field Glossary &amp; SIR Schema</span>' +
+                '    <h3 style="margin:4px 0 0;">SIR Native Tables &amp; Forensic Field Definitions</h3>' +
                 '  </div>' +
                 '  <input class="hig-input" style="width:260px;" placeholder="Filter glossary fields…" value="' + esc(_glossaryQuery) + '" oninput="filterHelpGlossary(this.value)">' +
                 '</div>' +
                 '<table class="glossary-table">' +
-                '  <thead><tr><th style="width:160px;">Aurora Tab</th><th style="width:220px;">Field</th><th style="width:230px;">Example Value</th><th>DFIR Purpose &amp; Investigation Significance</th></tr></thead>' +
+                '  <thead><tr><th style="width:160px;">SIR Tab</th><th style="width:220px;">Field</th><th style="width:230px;">Example Value</th><th>DFIR Purpose &amp; Investigation Significance</th></tr></thead>' +
                 '  <tbody id="help-glossary-tbody">' + buildGlossaryRowsHtml() + '</tbody>' +
                 '</table>' +
                 '</div>';
